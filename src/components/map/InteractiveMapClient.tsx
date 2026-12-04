@@ -143,8 +143,9 @@ export function InteractiveMapClient({
     <div className="relative h-full w-full">
       <div
         ref={mapContainerRef}
+        data-testid="leaflet-map-canvas"
         aria-label="Kanvas peta interaktif OpenStreetMap Tembalang"
-        className="h-full w-full"
+        className="relative z-0 isolate h-full w-full"
       />
 
       <aside

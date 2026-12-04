@@ -507,4 +507,31 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
       expect(leafletSpies.L.map).toHaveBeenCalled();
     });
   });
+
+  test("isolates Leaflet map canvas stacking context (z-0 isolate) below z-10 legend and preview overlays", () => {
+    const place = makePlace({ id: "p-stack", name: "Warung Stacking Test" });
+
+    render(
+      <InteractiveMapClient
+        places={[place]}
+        selectedPlaceId="p-stack"
+        onSelectPlace={vi.fn()}
+      />
+    );
+
+    const canvas = screen.getByTestId("leaflet-map-canvas");
+    expect(canvas).toHaveClass("relative", "z-0", "isolate");
+
+    const legend = screen.getByRole("complementary", {
+      name: /Legenda warna harga peta/i,
+    });
+    const previewCard = screen.getByRole("region", {
+      name: /Pratinjau Warung Stacking Test/i,
+    });
+
+    expect(legend).toHaveClass("z-10");
+    expect(previewCard).toHaveClass("z-10");
+    expect(canvas).not.toContainElement(legend);
+    expect(canvas).not.toContainElement(previewCard);
+  });
 });
