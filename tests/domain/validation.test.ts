@@ -278,6 +278,8 @@ test("validates crowd 60m cooldown, review ranges/length, and safe redirects", (
   expect(sanitizeRedirectPath("http://evil.com")).toBe("/");
   expect(sanitizeRedirectPath("\\evil.com")).toBe("/");
   expect(sanitizeRedirectPath("/\\evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/\t/evil.com")).toBe("/");
+  expect(sanitizeRedirectPath("/\u000b/evil.com")).toBe("/");
   expect(sanitizeRedirectPath("tempat/123")).toBe("/");
   expect(sanitizeRedirectPath("")).toBe("/");
   expect(sanitizeRedirectPath(null)).toBe("/");

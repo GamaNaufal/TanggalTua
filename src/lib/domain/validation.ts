@@ -173,6 +173,18 @@ export function validateReviewInput(input: {
   return { ok: true };
 }
 
+const REDIRECT_BASE_ORIGIN = "https://example.invalid";
+
+function hasAsciiControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Sanitizes a redirect path to prevent open redirects; only allows single-slash
  * internal relative paths and falls back to `"/"` otherwise.
@@ -188,8 +200,17 @@ export function sanitizeRedirectPath(raw: string | null | undefined): string {
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
     trimmed.includes("\\") ||
-    /[\r\n\0]/.test(trimmed)
+    hasAsciiControlChars(trimmed)
   ) {
+    return "/";
+  }
+
+  try {
+    const parsed = new URL(trimmed, REDIRECT_BASE_ORIGIN);
+    if (parsed.origin !== REDIRECT_BASE_ORIGIN) {
+      return "/";
+    }
+  } catch {
     return "/";
   }
 
