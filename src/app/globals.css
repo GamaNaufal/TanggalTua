@@ -1,26 +1,153 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-brand: #00AA13;
+  --color-brand-hover: #009611;
+  --color-brand-ink: #00830F;
+  --color-brand-ink-hover: #006E0A;
+  --color-brand-soft: #E8F7EA;
+
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F7F9F8;
+  --color-border: #DCE3DE;
+  --color-border-strong: #7F8E86;
+  --color-ink: #121916;
+  --color-ink-muted: #4B5852;
+
+  --color-status-sepi: #0F7B3F;
+  --color-status-sepi-bg: #E8F7EA;
+  --color-status-sedang: #9A5B00;
+  --color-status-sedang-bg: #FFF4E0;
+  --color-status-ramai: #B42318;
+  --color-status-ramai-bg: #FEECEB;
+
+  --color-accent-warm: #C25E00;
+  --color-accent-warm-ink: #9E4A00;
+  --color-accent-warm-bg: #FFF3E6;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-card-hover: 0 2px 8px rgba(18, 25, 22, 0.06);
+  --shadow-sheet: 0 8px 24px rgba(18, 25, 22, 0.12);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="range"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(
+    a[href],
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"]),
+    [role="button"],
+    [role="tab"],
+    [role="switch"]
+  ):focus-visible {
+    outline: 2px solid var(--color-brand-ink);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: var(--color-surface-muted);
+  color: var(--color-ink);
+  isolation: isolate;
+  z-index: 0;
+}
+
+.leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sheet);
+  color: var(--color-ink);
+}
+
+.leaflet-container .leaflet-popup-tip {
+  background-color: var(--color-surface);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  font-size: 0.6875rem;
+  color: var(--color-ink-muted);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.leaflet-container .leaflet-bar a,
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-ink);
+  border-color: var(--color-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
