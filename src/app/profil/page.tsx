@@ -98,12 +98,12 @@ function renderPlaceStatusBadge(status: PlaceStatus) {
 
 export default function ProfilePage() {
   const { user, loading: authLoading, signIn, signOut, resetMockDatabase } = useAuth();
+  const userId = user?.id ?? null;
 
-  const [contributions, setContributions] = useState<MyContributions>({
-    prices: [],
-    reviews: [],
-    suggestedPlaces: [],
-  });
+  const [contribState, setContribState] = useState<{
+    userId: string;
+    data: MyContributions;
+  } | null>(null);
   const [contribLoading, setContribLoading] = useState(false);
   const [contribError, setContribError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -113,20 +113,25 @@ export default function ProfilePage() {
   const [switcherMessage, setSwitcherMessage] = useState<string | null>(null);
   const [switcherError, setSwitcherError] = useState<string | null>(null);
 
+  const contributions =
+    userId && contribState?.userId === userId ? contribState.data : null;
+  const isContribLoading =
+    contribLoading || (Boolean(userId) && !contribError && contributions === null);
+
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       return;
     }
 
     let active = true;
 
-    async function loadContributions() {
+    async function loadContributions(targetUserId: string) {
       setContribLoading(true);
       setContribError(null);
       try {
         const result = await repositories.auth.getMyContributions();
         if (active) {
-          setContributions(result);
+          setContribState({ userId: targetUserId, data: result });
         }
       } catch (err) {
         if (active) {
@@ -143,34 +148,42 @@ export default function ProfilePage() {
       }
     }
 
-    void loadContributions();
+    void loadContributions(userId);
 
     return () => {
       active = false;
     };
-  }, [user, reloadTick]);
+  }, [userId, reloadTick]);
 
   const nonPublicPlaceIds = useMemo(() => {
     const ids = new Set<string>();
+    if (!contributions) {
+      return ids;
+    }
     for (const place of contributions.suggestedPlaces) {
       if (place.status !== "active") {
         ids.add(place.id);
       }
     }
     return ids;
-  }, [contributions.suggestedPlaces]);
+  }, [contributions]);
 
   async function handleSwitchAccount(accountId: "user" | "admin") {
     const preset = MOCK_DEMO_ACCOUNTS.find((item) => item.id === accountId);
     if (!preset) {
       return;
     }
+    const switchingSameAccount = user?.email === preset.email;
     setSwitcherBusy(true);
     setSwitcherError(null);
     setSwitcherMessage(null);
+    setContribState(null);
+    setContribError(null);
     try {
       await signIn({ email: preset.email, password: preset.password });
-      setReloadTick((n) => n + 1);
+      if (switchingSameAccount) {
+        setReloadTick((n) => n + 1);
+      }
       setSwitcherMessage(`Berhasil beralih ke ${preset.label} (${preset.email}).`);
     } catch (err) {
       setSwitcherError(
@@ -187,7 +200,8 @@ export default function ProfilePage() {
     setSwitcherMessage(null);
     try {
       await signOut();
-      setContributions({ prices: [], reviews: [], suggestedPlaces: [] });
+      setContribState(null);
+      setContribError(null);
       setSwitcherMessage("Anda telah keluar dari sesi akun.");
     } catch (err) {
       setSwitcherError(
@@ -204,7 +218,8 @@ export default function ProfilePage() {
     setSwitcherMessage(null);
     try {
       await resetMockDatabase();
-      setContributions({ prices: [], reviews: [], suggestedPlaces: [] });
+      setContribState(null);
+      setContribError(null);
       setSwitcherMessage("Data simulasi berhasil direset ke kondisi awal.");
     } catch (err) {
       setSwitcherError(
@@ -316,6 +331,15 @@ export default function ProfilePage() {
       </div>
     </section>
   );
+
+  const priceCountLabel =
+    isContribLoading || !contributions ? "..." : contributions.prices.length;
+  const reviewCountLabel =
+    isContribLoading || !contributions ? "..." : contributions.reviews.length;
+  const suggestedCountLabel =
+    isContribLoading || !contributions
+      ? "..."
+      : contributions.suggestedPlaces.length;
 
   return (
     <AppShell maxWidth="default">
@@ -438,19 +462,19 @@ export default function ProfilePage() {
                   <div className="rounded-lg border border-border bg-surface-muted p-3">
                     <p className="text-xs text-ink-muted">Harga</p>
                     <p className="mt-1 text-lg sm:text-xl font-bold font-mono tabular-nums text-ink">
-                      {contributions.prices.length}
+                      {priceCountLabel}
                     </p>
                   </div>
                   <div className="rounded-lg border border-border bg-surface-muted p-3">
                     <p className="text-xs text-ink-muted">Ulasan</p>
                     <p className="mt-1 text-lg sm:text-xl font-bold font-mono tabular-nums text-ink">
-                      {contributions.reviews.length}
+                      {reviewCountLabel}
                     </p>
                   </div>
                   <div className="rounded-lg border border-border bg-surface-muted p-3">
                     <p className="text-xs text-ink-muted">Usulan</p>
                     <p className="mt-1 text-lg sm:text-xl font-bold font-mono tabular-nums text-ink">
-                      {contributions.suggestedPlaces.length}
+                      {suggestedCountLabel}
                     </p>
                   </div>
                 </div>
@@ -480,7 +504,7 @@ export default function ProfilePage() {
                   }`}
                 >
                   <PriceTagIcon size={16} />
-                  <span>Riwayat Harga ({contributions.prices.length})</span>
+                  <span>Riwayat Harga ({priceCountLabel})</span>
                 </button>
 
                 <button
@@ -498,7 +522,7 @@ export default function ProfilePage() {
                   }`}
                 >
                   <BowlIcon size={16} />
-                  <span>Ulasan Saya ({contributions.reviews.length})</span>
+                  <span>Ulasan Saya ({reviewCountLabel})</span>
                 </button>
 
                 <button
@@ -516,21 +540,25 @@ export default function ProfilePage() {
                   }`}
                 >
                   <MapPinIcon size={16} />
-                  <span>
-                    Usulan Tempat ({contributions.suggestedPlaces.length})
-                  </span>
+                  <span>Usulan Tempat ({suggestedCountLabel})</span>
                 </button>
               </div>
 
-              {contribLoading ? (
+              {isContribLoading ? (
                 <LoadingState
                   message="Memuat riwayat kontribusi Anda..."
                   description="Mengambil data harga, ulasan, dan usulan tempat makan."
                 />
-              ) : contribError ? (
+              ) : contribError || !contributions ? (
                 <ErrorState
-                  message={contribError}
-                  onRetry={() => setReloadTick((n) => n + 1)}
+                  message={
+                    contribError ??
+                    "Gagal memuat riwayat kontribusi dari penyimpanan lokal."
+                  }
+                  onRetry={() => {
+                    setContribError(null);
+                    setReloadTick((n) => n + 1);
+                  }}
                 />
               ) : activeTab === "prices" ? (
                 <div

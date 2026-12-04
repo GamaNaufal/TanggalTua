@@ -6,7 +6,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateFeedback";
 import LoginPage from "@/app/login/page";
 import ProfilePage from "@/app/profil/page";
-import { repositories } from "@/lib/repositories";
+import { repositories, type MyContributions } from "@/lib/repositories";
 
 const pushMock = vi.fn();
 let mockSearch = "redirect=//evil.com";
@@ -283,6 +283,75 @@ describe("Task 8: AuthContext, AppShell, StateFeedback, /login, and /profil", ()
       expect(screen.getByRole("link", { name: /Masuk atau Daftar/i })).toBeInTheDocument()
     );
     expect(await repositories.auth.getSession()).toBeNull();
+  });
+
+  test("clears stale contribution counts immediately and avoids redundant getMyContributions reloads on account switch", async () => {
+    const user = userEvent.setup();
+    mockPathname = "/profil";
+
+    await repositories.auth.signIn({
+      email: "mahasiswa@example.com",
+      password: "password123",
+    });
+    await repositories.price.submitPrice({
+      placeId: "p01",
+      menuName: "Nasi Pecel Regresi",
+      menuCategory: "main",
+      price: 10000,
+    });
+
+    const contribSpy = vi.spyOn(repositories.auth, "getMyContributions");
+
+    try {
+      render(
+        <AuthProvider>
+          <ProfilePage />
+        </AuthProvider>
+      );
+
+      await waitFor(() =>
+        expect(screen.getByText(/Nasi Pecel Regresi/i)).toBeInTheDocument()
+      );
+      expect(screen.getByRole("tab", { name: /Riwayat Harga \(1\)/i })).toBeInTheDocument();
+      expect(contribSpy).toHaveBeenCalledTimes(1);
+
+      let resolveAdminContrib!: (value: MyContributions) => void;
+      contribSpy.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveAdminContrib = resolve;
+          })
+      );
+
+      contribSpy.mockClear();
+      await user.click(screen.getByRole("button", { name: /Pakai Akun Admin/i }));
+
+      await waitFor(() =>
+        expect(screen.getByText(/Memuat riwayat kontribusi Anda/i)).toBeInTheDocument()
+      );
+      expect(screen.queryByRole("tab", { name: /Riwayat Harga \(1\)/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Riwayat Harga \(\.\.\.\)/i })).toBeInTheDocument();
+      expect(screen.getAllByText("...")).toHaveLength(3);
+
+      await act(async () => {
+        resolveAdminContrib({ prices: [], reviews: [], suggestedPlaces: [] });
+      });
+
+      await waitFor(() =>
+        expect(screen.getByRole("tab", { name: /Riwayat Harga \(0\)/i })).toBeInTheDocument()
+      );
+      expect(contribSpy).toHaveBeenCalledTimes(1);
+
+      // External signOut clears user session cleanly without retaining old contribution views
+      await act(async () => {
+        await repositories.auth.signOut();
+      });
+      await waitFor(() =>
+        expect(screen.getByRole("link", { name: /Masuk atau Daftar/i })).toBeInTheDocument()
+      );
+    } finally {
+      contribSpy.mockRestore();
+    }
   });
 
   test("StateFeedback renders LoadingState, EmptyState, and ErrorState cleanly without em-dashes", async () => {
