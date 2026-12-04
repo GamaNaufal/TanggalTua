@@ -719,7 +719,7 @@ function createAdminRepository(
       }));
 
       const activeMenus: AdminMenuItem[] = db.menuItems
-        .filter((m) => m.status === "active")
+        .filter((m) => m.status === "active" && placeById.get(m.placeId)?.status === "active")
         .map((menu) => {
           const activePrices = sortTimestampDesc(
             db.priceEntries.filter(
@@ -762,6 +762,18 @@ function createAdminRepository(
       }
 
       place.status = decision;
+      if (decision === "rejected") {
+        for (const menu of db.menuItems) {
+          if (menu.placeId === id) {
+            menu.status = "rejected";
+          }
+        }
+        for (const entry of db.priceEntries) {
+          if (entry.placeId === id) {
+            entry.status = "rejected";
+          }
+        }
+      }
       resolveRelatedReports(db, "place", id, admin.id);
       store.save(db);
       return place;

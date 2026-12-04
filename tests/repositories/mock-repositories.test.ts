@@ -543,4 +543,189 @@ describe("Mock repositories and storage", () => {
     expect(capturedError).not.toContain("\u2014");
     expect(capturedError).not.toContain("--");
   });
+
+  test("rejects orphan menuItems and priceEntries on resolvePlace('rejected') and hides non-active place menus from moderation queue", async () => {
+    const repos = createMockRepositories("test-reject-place-cascade");
+
+    // Sign up a fresh non-seed contributor and suggest a new place
+    await repos.auth.signUp({ email: "penulis.baru@example.com", password: "password123" });
+    const suggested = await repos.place.suggestPlace({
+      name: "Warung Ditolak",
+      category: "Warteg",
+      zone: "Banjarsari",
+      address: "Jl. Banjarsari No. 77",
+      lat: -7.053,
+      lng: 110.442,
+      openingHours: "08:00 - 20:00",
+      initialMenuName: "Nasi Sayur Ditolak",
+      initialMenuCategory: "main",
+      initialPrice: 9000,
+    });
+
+    // While pending, neither seeded pending place p33 nor the new suggestion appears in activeMenus
+    await repos.auth.signIn({ email: "admin@tanggaltua.id", password: "password123" });
+    const queueWhilePending = await repos.admin.getModerationQueue();
+    expect(queueWhilePending.pendingPlaces.some((p) => p.id === "p33")).toBe(true);
+    expect(queueWhilePending.pendingPlaces.some((p) => p.id === suggested.place.id)).toBe(true);
+    expect(queueWhilePending.activeMenus.some((item) => item.menu.placeId === "p33")).toBe(false);
+    expect(
+      queueWhilePending.activeMenus.some((item) => item.menu.placeId === suggested.place.id)
+    ).toBe(false);
+
+    // Rejecting the place must cascade to its menuItems and priceEntries
+    const rejectedPlace = await repos.admin.resolvePlace(suggested.place.id, "rejected");
+    expect(rejectedPlace.status).toBe("rejected");
+
+    const metricsAfterReject = await repos.admin.getTrialMetrics();
+    expect(metricsAfterReject.nonSeedPriceEntries).toBe(0);
+    expect(metricsAfterReject.nonSeedActiveUsers).toBe(0);
+
+    const queueAfterReject = await repos.admin.getModerationQueue();
+    expect(
+      queueAfterReject.activeMenus.some((item) => item.menu.placeId === suggested.place.id)
+    ).toBe(false);
+
+    // Closing an active place must also exclude its menus from activeMenus
+    await repos.admin.updateActivePlace("p02", { status: "closed" });
+    const queueAfterClose = await repos.admin.getModerationQueue();
+    expect(queueAfterClose.activeMenus.some((item) => item.menu.placeId === "p02")).toBe(false);
+
+    // Contributor sees rejected status on both suggested place and initial price entry
+    await repos.auth.signIn({ email: "penulis.baru@example.com", password: "password123" });
+    const contributions = await repos.auth.getMyContributions();
+    expect(contributions.suggestedPlaces).toHaveLength(1);
+    expect(contributions.suggestedPlaces[0].status).toBe("rejected");
+    expect(contributions.prices).toHaveLength(1);
+    expect(contributions.prices[0].status).toBe("rejected");
+    expect(await repos.price.getPriceHistory(suggested.menuItem.id)).toEqual([]);
+
+    const rawDb = window.localStorage.getItem("test-reject-place-cascade");
+    expect(rawDb).not.toBeNull();
+    const parsedDb = JSON.parse(rawDb!);
+    const placeMenus = parsedDb.menuItems.filter(
+      (m: { placeId: string }) => m.placeId === suggested.place.id
+    );
+    const placePrices = parsedDb.priceEntries.filter(
+      (pe: { placeId: string }) => pe.placeId === suggested.place.id
+    );
+    expect(placeMenus.length).toBeGreaterThan(0);
+    expect(placeMenus.every((m: { status: string }) => m.status === "rejected")).toBe(true);
+    expect(placePrices.length).toBeGreaterThan(0);
+    expect(placePrices.every((pe: { status: string }) => pe.status === "rejected")).toBe(true);
+  });
+
+  test("preserves in-memory session on asymmetric QuotaExceededError until explicit reset succeeds", async () => {
+    // Case 1: getItem returns null while setItem throws QuotaExceededError
+    const emptyQuotaKey = "test-quota-empty";
+    const emptyQuotaStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+      removeItem: () => {},
+    };
+    vi.stubGlobal("window", { localStorage: emptyQuotaStorage });
+
+    const emptyQuotaRepos = createMockRepositories(emptyQuotaKey);
+    await emptyQuotaRepos.auth.signIn({
+      email: "mahasiswa@example.com",
+      password: "password123",
+    });
+    expect((await emptyQuotaRepos.auth.getSession())?.email).toBe("mahasiswa@example.com");
+
+    await emptyQuotaRepos.place.suggestPlace({
+      name: "Warung Memori Empty",
+      category: "Warteg",
+      zone: "Banjarsari",
+      address: "Jl. Banjarsari No. 88",
+      lat: -7.053,
+      lng: 110.443,
+      openingHours: "08:00 - 20:00",
+      initialMenuName: "Nasi Sayur Memori",
+      initialMenuCategory: "main",
+      initialPrice: 9000,
+    });
+    const emptyQuotaContrib = await emptyQuotaRepos.auth.getMyContributions();
+    expect(emptyQuotaContrib.suggestedPlaces.some((p) => p.name === "Warung Memori Empty")).toBe(
+      true
+    );
+
+    // Case 2: getItem returns stale valid JSON while setItem throws QuotaExceededError
+    const staleQuotaKey = "test-quota-stale";
+    const backing = new Map<string, string>();
+    let failWrites = false;
+    const asymmetricStorage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (failWrites) {
+          throw new Error("QuotaExceededError");
+        }
+        backing.set(key, value);
+      },
+      removeItem: (key: string) => {
+        backing.delete(key);
+      },
+    };
+    vi.stubGlobal("window", { localStorage: asymmetricStorage });
+
+    const staleQuotaRepos = createMockRepositories(staleQuotaKey);
+    // Initial load seeds localStorage with logged-out state (currentUserId: null)
+    const initialList = await staleQuotaRepos.place.listPlaces({});
+    expect(initialList.length).toBeGreaterThanOrEqual(30);
+    expect(backing.has(staleQuotaKey)).toBe(true);
+
+    // Subsequent writes hit QuotaExceededError while getItem still serves stale logged-out JSON
+    failWrites = true;
+    await staleQuotaRepos.auth.signIn({
+      email: "mahasiswa@example.com",
+      password: "password123",
+    });
+    expect((await staleQuotaRepos.auth.getSession())?.email).toBe("mahasiswa@example.com");
+
+    await staleQuotaRepos.place.suggestPlace({
+      name: "Warung Memori Stale",
+      category: "Warteg",
+      zone: "Baskoro",
+      address: "Jl. Baskoro No. 89",
+      lat: -7.054,
+      lng: 110.444,
+      openingHours: "08:00 - 20:00",
+      initialMenuName: "Nasi Telor Memori",
+      initialMenuCategory: "main",
+      initialPrice: 10000,
+    });
+    const staleQuotaContrib = await staleQuotaRepos.auth.getMyContributions();
+    expect(staleQuotaContrib.suggestedPlaces.some((p) => p.name === "Warung Memori Stale")).toBe(
+      true
+    );
+
+    // Even if localStorage raw value looks logged-in/stale, resetMockDatabase while writes fail stays in memory fallback
+    const staleSnapshot = JSON.parse(backing.get(staleQuotaKey)!);
+    staleSnapshot.currentUserId = "demo-user";
+    backing.set(staleQuotaKey, JSON.stringify(staleSnapshot));
+
+    await staleQuotaRepos.resetMockDatabase();
+    expect(await staleQuotaRepos.auth.getSession()).toBeNull();
+
+    // Once storage recovers, writes stay in fallback until explicit reset succeeds
+    failWrites = false;
+    await staleQuotaRepos.auth.signIn({
+      email: "admin@tanggaltua.id",
+      password: "password123",
+    });
+    expect((await staleQuotaRepos.auth.getSession())?.email).toBe("admin@tanggaltua.id");
+    const beforeExplicitReset = JSON.parse(backing.get(staleQuotaKey)!);
+    expect(beforeExplicitReset.currentUserId).toBe("demo-user");
+
+    // Explicit reset succeeds in writing to localStorage and exits fallback mode
+    await staleQuotaRepos.resetMockDatabase();
+    expect(await staleQuotaRepos.auth.getSession()).toBeNull();
+
+    await staleQuotaRepos.auth.signIn({
+      email: "admin@tanggaltua.id",
+      password: "password123",
+    });
+    const reloadedAfterRecovery = createMockRepositories(staleQuotaKey);
+    expect((await reloadedAfterRecovery.auth.getSession())?.email).toBe("admin@tanggaltua.id");
+  });
 });

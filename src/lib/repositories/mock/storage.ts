@@ -73,40 +73,59 @@ export interface MockDatabaseStore {
 export function createMockDatabaseStore(
   storageKey: string = DEFAULT_MOCK_STORAGE_KEY
 ): MockDatabaseStore {
-  function save(state: MockDatabaseState): void {
+  let useMemoryFallback = false;
+
+  function saveSnapshot(
+    state: MockDatabaseState,
+    forceStorageAttempt: boolean
+  ): MockDatabaseState {
     const snapshot = cloneDatabaseState(state);
     memoryFallbackStore.set(storageKey, snapshot);
 
-    const storage = getBrowserStorage();
-    if (storage !== null) {
-      tryWriteStorage(storage, storageKey, JSON.stringify(snapshot));
+    if (forceStorageAttempt || !useMemoryFallback) {
+      const storage = getBrowserStorage();
+      if (storage !== null) {
+        const persisted = tryWriteStorage(storage, storageKey, JSON.stringify(snapshot));
+        if (forceStorageAttempt) {
+          useMemoryFallback = !persisted;
+        } else if (!persisted) {
+          useMemoryFallback = true;
+        }
+      }
     }
+
+    return snapshot;
+  }
+
+  function save(state: MockDatabaseState): void {
+    saveSnapshot(state, false);
   }
 
   function reset(): MockDatabaseState {
-    const fresh = createInitialMockDatabase();
-    save(fresh);
-    return cloneDatabaseState(fresh);
+    const snapshot = saveSnapshot(createInitialMockDatabase(), true);
+    return cloneDatabaseState(snapshot);
   }
 
   function load(): MockDatabaseState {
-    const storage = getBrowserStorage();
-    if (storage !== null) {
-      const readResult = tryReadStorage(storage, storageKey);
-      if (readResult.available) {
-        if (readResult.raw !== null) {
-          try {
-            const parsed: unknown = JSON.parse(readResult.raw);
-            if (isValidMockDatabaseState(parsed)) {
-              const snapshot = cloneDatabaseState(parsed);
-              memoryFallbackStore.set(storageKey, snapshot);
-              return cloneDatabaseState(snapshot);
+    if (!useMemoryFallback) {
+      const storage = getBrowserStorage();
+      if (storage !== null) {
+        const readResult = tryReadStorage(storage, storageKey);
+        if (readResult.available) {
+          if (readResult.raw !== null) {
+            try {
+              const parsed: unknown = JSON.parse(readResult.raw);
+              if (isValidMockDatabaseState(parsed)) {
+                const snapshot = cloneDatabaseState(parsed);
+                memoryFallbackStore.set(storageKey, snapshot);
+                return cloneDatabaseState(snapshot);
+              }
+            } catch {
+              // Fall through to clean re-seed when localStorage JSON is corrupted.
             }
-          } catch {
-            // Fall through to clean re-seed when localStorage JSON is corrupted.
           }
+          return reset();
         }
-        return reset();
       }
     }
 
