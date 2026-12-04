@@ -29,6 +29,8 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
     expect(designMd).toContain("Plus Jakarta Sans");
     expect(designMd).toContain("JetBrains Mono");
     expect(designMd).toContain("44px");
+    expect(designMd).toMatch(/gradien dekoratif/i);
+    expect(designMd).toMatch(/biru-ungu/i);
     expect(designMd).not.toContain("\u2014");
   });
 
@@ -53,8 +55,30 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
     }
 
     expect(globalsCss).toContain("#00830F");
-    expect(globalsCss).toContain("cursor: pointer");
-    expect(globalsCss).toContain("cursor: not-allowed");
+
+    const pointerRuleMatch = globalsCss.match(
+      /:where\(([\s\S]*?)\)\s*\{\s*cursor:\s*pointer;\s*\}/
+    );
+    expect(pointerRuleMatch).not.toBeNull();
+    expect(globalsCss.match(/cursor:\s*pointer/g)).toHaveLength(1);
+
+    const pointerSelector = pointerRuleMatch![1];
+    expect(pointerSelector).toContain('a[href]:not([aria-disabled="true"])');
+    expect(pointerSelector).toContain('button:not(:disabled):not([aria-disabled="true"])');
+    expect(pointerSelector).toContain(
+      'label:has(> input[type="checkbox"]:not(:disabled), > input[type="radio"]:not(:disabled))'
+    );
+    expect(pointerSelector).toContain('input[type="checkbox"]:not(:disabled)');
+    expect(pointerSelector).not.toMatch(/^\s*a\[href\]\s*,/m);
+
+    const disabledRuleMatch = globalsCss.match(
+      /:disabled,\s*\[aria-disabled="true"\][\s\S]*?\{\s*cursor:\s*not-allowed;\s*\}/
+    );
+    expect(disabledRuleMatch).not.toBeNull();
+    expect(disabledRuleMatch![0]).toContain(
+      'label:has(> input[type="checkbox"]:disabled, > input[type="radio"]:disabled)'
+    );
+
     expect(globalsCss).toContain("focus-visible");
     expect(globalsCss).toContain("prefers-reduced-motion: reduce");
     expect(globalsCss).toContain(".leaflet-container");

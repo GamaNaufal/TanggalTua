@@ -40,7 +40,7 @@ Dokumen ini menjadi sumber acuan tunggal untuk seluruh halaman dan komponen UI *
 
 ## 3. Palet Warna & Verifikasi Kontras WCAG AA
 
-Palet dibatasi pada **2 peran hijau inti** (`#00AA13` dan `#00830F` beserta tint `#E8F7EA`), **1 aksen hangat fungsional** (`#C25E00` / `#FFF3E6`), **skala netral terang**, dan **status semantik kepadatan** (R-29, R-25).
+Palet dibatasi pada **2 peran hijau inti** (`#00AA13` dan `#00830F` beserta tint `#E8F7EA`), **1 aksen hangat fungsional** (`#C25E00` / `#FFF3E6`), **skala netral terang**, dan **status semantik kepadatan** (R-29, R-25). Seluruh permukaan, tombol, dan kartu menggunakan warna solid yang rata dan terukur; **dilarang keras** menggunakan gradien dekoratif (termasuk gradien biru-ungu, biru-cyan, ungu-pink, ataupun latar orb/mesh gradien) sesuai aturan `antislop` R-01.
 
 | Token CSS | Hex | Peran & Alasan Desain (R-31) |
 | :--- | :--- | :--- |
@@ -140,16 +140,16 @@ Permukaan default duduk rata (*grounded*) di atas kanvas menggunakan `border: 1p
 - **Tingkat 0 (Kanvas):** `#F7F9F8`, tanpa bayangan.
 - **Tingkat 1 (Kartu & Baris):** `#FFFFFF` dengan `border: 1px solid #DCE3DE`, tanpa bayangan default. Bayangan halus (`--shadow-card-hover: 0 2px 8px rgba(18, 25, 22, 0.06)`) hanya muncul saat `:hover` pada elemen kartu yang dapat diklik.
 - **Tingkat 2 (Overlay Fungsional):** Bilah navigasi bawah, kartu pratinjau peta Leaflet, dan modal `< 30 detik` memakai `--shadow-sheet: 0 8px 24px rgba(18, 25, 22, 0.12)` dengan `border: 1px solid #DCE3DE` untuk memisahkan lapis interaktif dari peta/daftar di bawahnya.
-- **Larangan:** Dilarang memberi bayangan besar ke semua kartu (R-12), dilarang menumpuk `backdrop-filter: blur` di lebih dari 1-2 elemen (R-10), dan dilarang efek glow berwarna (R-13).
+- **Larangan (R-01, R-07, R-10, R-12, R-13):** Dilarang menggunakan gradien dekoratif (khususnya gradien biru-ungu, biru-cyan, maupun pelangi, R-01), dilarang pola latar grid atau titik-titik dekoratif (R-07), dilarang memberi bayangan besar ke semua kartu (R-12), dilarang menumpuk `backdrop-filter: blur` di lebih dari 1-2 elemen (R-10), dan dilarang efek glow berwarna (R-13).
 
 ---
 
 ## 6. Target Sentuh, Aksesibilitas Keyboard, & Affordance Interaksi
 
 1. **Target Sentuh Minimum (R-03):** Setiap kontrol interaktif (`button`, `a`, tab navigasi, chip filter, kontrol peta, tombol lapor) memiliki ukuran minimum `44px x 44px` (`min-h-11 min-w-11`) dengan jarak minimal `8px` antar target berdekatan agar ibu jari tidak salah ketuk.
-2. **Aturan Pointer Dasar CSS (R-39):** Ditetapkan satu kali di `@layer base` `globals.css`:
-   - Seluruh elemen interaktif aktif (`a[href]`, `button`, `summary`, `select`, `label[for]`, label pembungkus checkbox/radio, `[role="button"]`, `[role="tab"]`, `[role="switch"]`, input non-teks) wajib menampilkan `cursor: pointer`.
-   - Elemen `:disabled` dan `[aria-disabled="true"]` menampilkan `cursor: not-allowed` dengan perubahan visual yang jelas (bukan warna pudar yang tetap tampak bisa diklik).
+2. **Aturan Pointer Dasar CSS (R-39):** Ditetapkan satu kali di `@layer base` `globals.css` menggunakan pembungkus `:where(...)` ber-spesifisitas `0` serta pengecualian `:not(:disabled)` dan `:not([aria-disabled="true"])`:
+   - Seluruh elemen interaktif aktif (`a[href]:not([aria-disabled="true"])`, `button:not(:disabled):not([aria-disabled="true"])`, `summary`, `select`, `label[for]`, label pembungkus checkbox/radio yang tidak dinonaktifkan, `[role="button"]`, `[role="tab"]`, `[role="switch"]`, input non-teks aktif) wajib menampilkan `cursor: pointer`.
+   - Elemen `:disabled`, `[aria-disabled="true"]`, dan label pembungkus checkbox/radio `:disabled` menampilkan `cursor: not-allowed` dengan perubahan visual yang jelas (bukan warna pudar yang tetap tampak bisa diklik).
 3. **Semantik Native & Label (R-39):**
    - Aksi state menggunakan `<button type="button">` (atau `type="submit"` di form); navigasi rute nyata menggunakan `<a href>` / Next `<Link>`. Dilarang `<div onClick>` atau `<span onClick>`.
    - Semua input memiliki `<label for>` yang terlihat (bukan placeholder semata).
