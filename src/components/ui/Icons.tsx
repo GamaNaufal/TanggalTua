@@ -287,3 +287,19 @@ export function ChevronDownIcon(props: IconProps) {
     </SvgIcon>
   );
 }
+
+/**
+ * GPS target crosshair icon for opt-in user geolocation controls.
+ */
+export function LocateIcon(props: IconProps) {
+  return (
+    <SvgIcon {...props}>
+      <circle cx="12" cy="12" r="5" />
+      <path d="M12 2.5v3" />
+      <path d="M12 18.5v3" />
+      <path d="M2.5 12h3" />
+      <path d="M18.5 12h3" />
+      <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+    </SvgIcon>
+  );
+}

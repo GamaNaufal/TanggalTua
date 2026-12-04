@@ -9,7 +9,11 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { MOCK_DEMO_ACCOUNTS, useAuth } from "@/components/auth/AuthContext";
+import {
+  MOCK_DEMO_ACCOUNTS,
+  useOptionalAuth,
+} from "@/components/auth/AuthContext";
+import { repositories, type SignInInput } from "@/lib/repositories";
 import {
   BowlIcon,
   ChartBarIcon,
@@ -59,7 +63,14 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const currentPath = pathname ?? "/";
-  const { user, loading, signIn, signOut, resetMockDatabase } = useAuth();
+  const auth = useOptionalAuth();
+  const user = auth?.user ?? null;
+  const loading = auth?.loading ?? false;
+  const signIn =
+    auth?.signIn ?? ((input: SignInInput) => repositories.auth.signIn(input));
+  const signOut = auth?.signOut ?? (() => repositories.auth.signOut());
+  const resetMockDatabase =
+    auth?.resetMockDatabase ?? (() => repositories.resetMockDatabase());
 
   const [simMenuOpen, setSimMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
