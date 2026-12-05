@@ -118,6 +118,89 @@ describe("Task 12: Admin Moderation Panel (/admin)", () => {
     expect(container.textContent).not.toContain("\u2014");
   });
 
+  test("rejects coordinate inputs when Lintang or Bujur is empty", async () => {
+    const user = userEvent.setup();
+    await repositories.auth.signIn({
+      email: "admin@tanggaltua.id",
+      password: "password123",
+    });
+
+    render(
+      <AuthProvider>
+        <AdminPage />
+      </AuthProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByDisplayValue("Warung Tenda Mbok Yem")).toBeInTheDocument()
+    );
+
+    const pendingSection = screen.getByRole("region", {
+      name: /Usulan Tempat Menunggu Verifikasi/i,
+    });
+    const latInput = within(pendingSection).getByLabelText(/Lintang \(Lat\)/i);
+    await user.clear(latInput);
+
+    await user.click(
+      within(pendingSection).getByRole("button", { name: /Setujui & Tayangkan/i })
+    );
+
+    await waitFor(() =>
+      expect(
+        within(pendingSection).getByRole("alert")
+      ).toHaveTextContent(/Koordinat lintang dan bujur harus berupa angka geografis yang valid/i)
+    );
+  });
+
+  test("ActivePlaceCard stays open and preserves input when updateActivePlace rejects", async () => {
+    const user = userEvent.setup();
+    await repositories.auth.signIn({
+      email: "admin@tanggaltua.id",
+      password: "password123",
+    });
+
+    const updateSpy = vi
+      .spyOn(repositories.admin, "updateActivePlace")
+      .mockRejectedValueOnce(new Error("Gagal memperbarui tempat aktif karena kesalahan jaringan."));
+
+    render(
+      <AuthProvider>
+        <AdminPage />
+      </AuthProvider>
+    );
+
+    const activeSection = await screen.findByRole("region", {
+      name: /Daftar Tempat Makan Aktif/i,
+    });
+    const searchInput = within(activeSection).getByLabelText(
+      /Cari tempat makan aktif/i
+    );
+    await user.type(searchInput, "Warteg Bahari Jaya Banjarsari");
+
+    const targetActiveCard = (await within(activeSection).findByText("Warteg Bahari Jaya Banjarsari")).closest("li");
+    expect(targetActiveCard).not.toBeNull();
+
+    await user.click(within(targetActiveCard!).getByRole("button", { name: /^Sunting$/i }));
+    
+    const hoursInput = within(targetActiveCard!).getByLabelText(/Jam Buka/i);
+    await user.clear(hoursInput);
+    await user.type(hoursInput, "10:00 - 22:00");
+
+    await user.click(
+      within(targetActiveCard!).getByRole("button", { name: /Simpan Perubahan/i })
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Gagal memperbarui tempat aktif/i)
+    );
+
+    // Verify editor is still open and input is preserved
+    expect(within(targetActiveCard!).getByDisplayValue("10:00 - 22:00")).toBeInTheDocument();
+    expect(within(targetActiveCard!).getByRole("button", { name: /Simpan Perubahan/i })).toBeInTheDocument();
+
+    updateSpy.mockRestore();
+  });
+
   test("approves pending place p33 with inline edits and edits/closes an active place", async () => {
     const user = userEvent.setup();
     await repositories.auth.signIn({
@@ -177,6 +260,7 @@ describe("Task 12: Admin Moderation Panel (/admin)", () => {
       within(activeSection).getByRole("button", { name: /Reset Pencarian/i })
     );
 
+    await user.clear(searchInput);
     await user.type(searchInput, "Warung Tenda Mbok Yem");
 
     await waitFor(() =>

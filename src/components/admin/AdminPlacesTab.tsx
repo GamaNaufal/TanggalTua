@@ -30,7 +30,10 @@ export interface AdminPlacesTabProps {
   onRetry: () => void;
   onApprovePlace: (id: string, patch: UpdatePlacePatch) => Promise<void>;
   onRejectPlace: (id: string) => Promise<void>;
-  onUpdateActivePlace: (id: string, patch: UpdateActivePlacePatch) => Promise<void>;
+  onUpdateActivePlace: (
+    id: string,
+    patch: UpdateActivePlacePatch
+  ) => Promise<boolean>;
 }
 
 interface PlaceFieldsEditorProps {
@@ -284,7 +287,7 @@ function PendingPlaceCard({
 interface ActivePlaceCardProps {
   place: Place;
   busyKey: string | null;
-  onUpdate: (id: string, patch: UpdateActivePlacePatch) => Promise<void>;
+  onUpdate: (id: string, patch: UpdateActivePlacePatch) => Promise<boolean>;
 }
 
 function ActivePlaceCard({ place, busyKey, onUpdate }: ActivePlaceCardProps) {
@@ -310,8 +313,10 @@ function ActivePlaceCard({ place, busyKey, onUpdate }: ActivePlaceCardProps) {
       return;
     }
     setValidationError(null);
-    await onUpdate(place.id, result.patch);
-    setEditing(false);
+    const ok = await onUpdate(place.id, result.patch);
+    if (ok) {
+      setEditing(false);
+    }
   }
 
   return (

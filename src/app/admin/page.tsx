@@ -203,7 +203,7 @@ export default function AdminPage() {
     key: string,
     operation: () => Promise<void>,
     successMessage: string
-  ) {
+  ): Promise<boolean> {
     setBusyKey(key);
     setActionError(null);
     setActionStatus(null);
@@ -211,12 +211,14 @@ export default function AdminPage() {
       await operation();
       await refreshAdminData();
       setActionStatus(successMessage);
+      return true;
     } catch (err) {
       setActionError(
         err instanceof Error
           ? err.message
           : "Gagal memproses tindakan moderasi."
       );
+      return false;
     } finally {
       setBusyKey(null);
     }
@@ -512,8 +514,8 @@ export default function AdminPage() {
                   onUpdateActivePlace={async (
                     id: string,
                     patch: UpdateActivePlacePatch
-                  ) => {
-                    await runAdminMutation(
+                  ): Promise<boolean> => {
+                    return await runAdminMutation(
                       `active-place-${id}`,
                       async () => {
                         await repositories.admin.updateActivePlace(id, patch);

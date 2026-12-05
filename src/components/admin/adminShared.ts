@@ -44,6 +44,8 @@ export function validatePlaceDraft(
   const name = fields.name.trim();
   const address = fields.address.trim();
   const openingHours = fields.openingHours.trim();
+  const latText = fields.latText.trim();
+  const lngText = fields.lngText.trim();
 
   if (!name) {
     return { ok: false, message: "Nama tempat makan wajib diisi." };
@@ -60,9 +62,15 @@ export function validatePlaceDraft(
   if (!PLACE_CATEGORIES.includes(fields.category)) {
     return { ok: false, message: "Kategori tempat makan tidak valid." };
   }
+  if (!latText || !lngText) {
+    return {
+      ok: false,
+      message: "Koordinat lintang dan bujur harus berupa angka geografis yang valid.",
+    };
+  }
 
-  const lat = Number(fields.latText.trim());
-  const lng = Number(fields.lngText.trim());
+  const lat = Number(latText);
+  const lng = Number(lngText);
   if (
     !Number.isFinite(lat) ||
     !Number.isFinite(lng) ||
