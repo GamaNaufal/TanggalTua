@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatRupiah } from "@/components/places/placePresentation";
+import {
+  formatRupiah,
+  getVfmBadgePresentation,
+} from "@/components/places/placePresentation";
 import { BowlIcon } from "@/components/ui/Icons";
 import {
   EmptyState,
@@ -168,7 +171,7 @@ export function BestUnderBudget({
           className="grid grid-cols-1 md:grid-cols-2 gap-3"
         >
           {items.map((item, index) => {
-            const hasVfm = item.vfmScore !== null && item.reviewCount >= 3;
+            const vfm = getVfmBadgePresentation(item.vfmScore, item.reviewCount);
             return (
               <li
                 key={`${item.placeId}-${item.menuItemId}`}
@@ -196,22 +199,28 @@ export function BestUnderBudget({
                     <span className="text-base font-bold font-mono tabular-nums text-ink">
                       {formatRupiah(item.price)}
                     </span>
-                    {hasVfm ? (
+                    {vfm.status === "scored" ? (
                       <span
                         className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
-                          (item.vfmScore ?? 0) >= 75
+                          vfm.isHigh
                             ? "bg-brand-ink text-white"
                             : "bg-brand-soft text-status-sepi"
                         }`}
                       >
                         <span>VfM</span>
                         <span className="font-mono tabular-nums font-bold">
-                          {item.vfmScore}/100
+                          {vfm.score}/100
                         </span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium font-mono tabular-nums text-ink-muted">
-                        Baru ({item.reviewCount}/3 ulasan)
+                      <span
+                        className={`inline-flex items-center rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted ${
+                          vfm.status === "insufficient-reviews"
+                            ? "font-mono tabular-nums"
+                            : ""
+                        }`}
+                      >
+                        {vfm.label}
                       </span>
                     )}
                   </div>

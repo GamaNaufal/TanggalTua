@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import PlaceDetailPage from "@/app/tempat/[id]/page";
 import { CrowdHeatmapGrid } from "@/components/places/CrowdHeatmapGrid";
 import { PlaceDetailClient } from "@/components/places/PlaceDetailClient";
+import { ModalDialog } from "@/components/ui/ModalDialog";
+import type { Profile, PublicPlaceDetail } from "@/lib/domain/types";
 import { repositories } from "@/lib/repositories";
 
 const pushMock = vi.fn();
@@ -409,5 +411,203 @@ describe("Task 10: Place Detail (/tempat/[id]), <30s Quick Price Modal, Heatmap,
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: /Warteg Bahari Jaya Banjarsari/i })).toBeInTheDocument()
     );
+  });
+
+  test("waits for auth.loading before loading PlaceDetailClient so signed-in error states do not reset", async () => {
+    const user = userEvent.setup();
+    let resolveSession!: (profile: Profile | null) => void;
+    const sessionPromise = new Promise<Profile | null>((resolve) => {
+      resolveSession = resolve;
+    });
+
+    vi.spyOn(repositories.auth, "getSession").mockReturnValueOnce(sessionPromise);
+    const detailSpy = vi
+      .spyOn(repositories.place, "getPlaceDetail")
+      .mockRejectedValueOnce(new Error("Gagal memuat detail sementara."));
+
+    render(
+      <AuthProvider>
+        <PlaceDetailClient placeId="p01" />
+      </AuthProvider>
+    );
+
+    expect(screen.getByText(/Memuat detail tempat makan/i)).toBeInTheDocument();
+    expect(detailSpy).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveSession({
+        id: "u-demo",
+        email: "mahasiswa@example.com",
+        role: "user",
+        isBanned: false,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      });
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/Gagal memuat detail sementara/i)
+    );
+    expect(detailSpy).toHaveBeenCalledTimes(1);
+
+    const retryButton = screen.getByRole("button", { name: /Coba Lagi/i });
+    expect(retryButton).toBeInTheDocument();
+
+    detailSpy.mockRestore();
+    await user.click(retryButton);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /Warteg Bahari Jaya Banjarsari/i })).toBeInTheDocument()
+    );
+  });
+
+  test("renders 'Belum ada harga aktif' instead of 'Baru (X/3 ulasan)' when reviewCount >= 3 and vfmScore is null", async () => {
+    const realDetail = await repositories.place.getPlaceDetail("p01");
+    expect(realDetail).not.toBeNull();
+
+    const detailWithoutPrices: PublicPlaceDetail = {
+      ...realDetail!,
+      vfmScore: null,
+      reviewCount: 4,
+      cheapestMainPrice: null,
+      representativePrice: null,
+      menus: [],
+    };
+    vi.spyOn(repositories.place, "getPlaceDetail").mockResolvedValueOnce(detailWithoutPrices);
+
+    render(
+      <AuthProvider>
+        <PlaceDetailClient placeId="p01" />
+      </AuthProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /Warteg Bahari Jaya Banjarsari/i })).toBeInTheDocument()
+    );
+
+    expect(screen.getByText("Belum ada harga aktif")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Sudah ada 4 ulasan, namun belum ada harga menu aktif untuk menghitung skor Value for Money."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Baru \(4\/3 ulasan\)/i)).not.toBeInTheDocument();
+  });
+
+  test("isolates post-write refreshDetailSilently failures across QuickPriceModal, ReviewModal, and crowd picker", async () => {
+    const user = userEvent.setup();
+    await repositories.auth.signIn({
+      email: "mahasiswa@example.com",
+      password: "password123",
+    });
+
+    render(
+      <AuthProvider>
+        <PlaceDetailClient placeId="p01" />
+      </AuthProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /Warteg Bahari Jaya Banjarsari/i })).toBeInTheDocument()
+    );
+
+    const detailSpy = vi.spyOn(repositories.place, "getPlaceDetail");
+
+    // 1. Price modal write succeeds, subsequent refresh rejects -> modal still closes and banner warns
+    await user.click(screen.getByRole("button", { name: /\+ Update Harga/i }));
+    const priceDialog = screen.getByRole("dialog");
+    const priceInput = within(priceDialog).getByLabelText(/Harga/i);
+    await user.clear(priceInput);
+    await user.type(priceInput, "12500");
+
+    detailSpy.mockRejectedValueOnce(new Error("Gagal refresh setelah simpan harga."));
+    await user.click(within(priceDialog).getByRole("button", { name: /Simpan Harga/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /gagal memuat ulang tampilan terbaru\. Silakan muat ulang halaman\./i
+    );
+
+    // 2. Review modal write succeeds, subsequent refresh rejects -> modal still closes and banner warns
+    await user.click(screen.getByRole("button", { name: /\+ Tulis Ulasan/i }));
+    const reviewDialog = screen.getByRole("dialog", { name: /Tulis Ulasan/i });
+    await user.click(within(reviewDialog).getByRole("button", { name: /Porsi 5/i }));
+    await user.click(within(reviewDialog).getByRole("button", { name: /Rasa 4/i }));
+    await user.click(within(reviewDialog).getByRole("button", { name: /Kebersihan 4/i }));
+
+    detailSpy.mockRejectedValueOnce(new Error("Gagal refresh setelah simpan ulasan."));
+    await user.click(within(reviewDialog).getByRole("button", { name: /Kirim Ulasan/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /gagal memuat ulang tampilan terbaru\. Silakan muat ulang halaman\./i
+    );
+
+    // 3. Standalone crowd report succeeds, subsequent refresh rejects -> picker closes and banner warns
+    await user.click(screen.getByRole("button", { name: /\+ Lapor Kepadatan/i }));
+    const crowdRegion = screen.getByRole("region", { name: /Lapor Kepadatan/i });
+    detailSpy.mockRejectedValueOnce(new Error("Gagal refresh setelah lapor kepadatan."));
+    await user.click(within(crowdRegion).getByRole("button", { name: /Sepi/i }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: /Lapor Kepadatan/i })).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /gagal memuat ulang tampilan terbaru\. Silakan muat ulang halaman\./i
+    );
+  });
+
+  test("traps Tab and Shift+Tab focus inside ModalDialog and keeps focus on panel when no focusable elements exist", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <div>
+        <button type="button">Tombol Luar Sebelum</button>
+        <ModalDialog ariaLabel="Dialog Fokus" onClose={onClose}>
+          <div>
+            <button type="button">Tombol Pertama</button>
+            <button type="button">Tombol Kedua</button>
+            <button type="button">Tombol Terakhir</button>
+          </div>
+        </ModalDialog>
+        <button type="button">Tombol Luar Sesudah</button>
+      </div>
+    );
+
+    const firstBtn = screen.getByRole("button", { name: "Tombol Pertama" });
+    const secondBtn = screen.getByRole("button", { name: "Tombol Kedua" });
+    const lastBtn = screen.getByRole("button", { name: "Tombol Terakhir" });
+
+    lastBtn.focus();
+    expect(lastBtn).toHaveFocus();
+
+    await user.tab();
+    expect(firstBtn).toHaveFocus();
+
+    await user.tab();
+    expect(secondBtn).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(firstBtn).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(lastBtn).toHaveFocus();
+
+    // Panel with no focusable children keeps focus on the dialog panel itself
+    rerender(
+      <div>
+        <button type="button">Tombol Luar Sebelum</button>
+        <ModalDialog key="empty" ariaLabel="Dialog Tanpa Kontrol" onClose={onClose}>
+          <p>Hanya informasi teks tanpa tombol.</p>
+        </ModalDialog>
+        <button type="button">Tombol Luar Sesudah</button>
+      </div>
+    );
+
+    const panel = screen.getByRole("dialog", { name: "Dialog Tanpa Kontrol" });
+    expect(panel).toHaveFocus();
+    await user.tab();
+    expect(panel).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(panel).toHaveFocus();
   });
 });

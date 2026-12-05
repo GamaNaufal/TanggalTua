@@ -2,6 +2,38 @@
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ");
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  const candidates = Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+  );
+  return candidates.filter((el) => {
+    if (
+      el.hasAttribute("disabled") ||
+      Boolean((el as HTMLButtonElement).disabled) ||
+      Boolean(el.closest("fieldset[disabled]")) ||
+      el.hasAttribute("hidden") ||
+      el.tabIndex < 0
+    ) {
+      return false;
+    }
+    const hiddenAncestor = el.closest("[hidden], [aria-hidden='true'], [inert]");
+    if (hiddenAncestor && container.contains(hiddenAncestor)) {
+      return false;
+    }
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+}
+
 export interface ModalDialogProps {
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -49,6 +81,44 @@ export function ModalDialog({
       if (event.key === "Escape" && !closeDisabledRef.current) {
         event.preventDefault();
         onCloseRef.current();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const panel = panelRef.current;
+        if (!panel) {
+          return;
+        }
+
+        const focusables = getFocusableElements(panel);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          panel.focus();
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (!active || !panel.contains(active) || active === panel) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+
+        if (event.shiftKey) {
+          if (active === first || !focusables.includes(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+          return;
+        }
+
+        if (active === last || !focusables.includes(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
 

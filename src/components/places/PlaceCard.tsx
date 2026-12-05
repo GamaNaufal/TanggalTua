@@ -6,6 +6,7 @@ import {
   formatRupiah,
   getCrowdPresentation,
   getDisplayPrice,
+  getVfmBadgePresentation,
 } from "./placePresentation";
 
 export interface PlaceCardProps {
@@ -16,7 +17,7 @@ export interface PlaceCardProps {
 export function PlaceCard({ place, referenceTimeMs }: PlaceCardProps) {
   const displayPrice = getDisplayPrice(place);
   const crowd = getCrowdPresentation(place.currentCrowd, referenceTimeMs);
-  const hasVfm = place.vfmScore !== null && place.reviewCount >= 3;
+  const vfm = getVfmBadgePresentation(place.vfmScore, place.reviewCount);
 
   return (
     <article
@@ -37,18 +38,18 @@ export function PlaceCard({ place, referenceTimeMs }: PlaceCardProps) {
         </div>
 
         <div className="shrink-0 flex flex-col items-end gap-1">
-          {hasVfm ? (
+          {vfm.status === "scored" ? (
             <>
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                  (place.vfmScore ?? 0) >= 75
+                  vfm.isHigh
                     ? "bg-brand-ink text-white"
                     : "bg-brand-soft text-status-sepi"
                 }`}
               >
                 <span>VfM</span>
                 <span className="font-mono tabular-nums font-bold">
-                  {place.vfmScore}/100
+                  {vfm.score}/100
                 </span>
               </span>
               {place.avgPortion !== null ? (
@@ -58,8 +59,14 @@ export function PlaceCard({ place, referenceTimeMs }: PlaceCardProps) {
               ) : null}
             </>
           ) : (
-            <span className="inline-flex items-center rounded-md bg-surface-muted border border-border px-2.5 py-1 text-xs font-medium text-ink-muted font-mono tabular-nums">
-              Baru ({place.reviewCount}/3 ulasan)
+            <span
+              className={`inline-flex items-center rounded-md bg-surface-muted border border-border px-2.5 py-1 text-xs font-medium text-ink-muted ${
+                vfm.status === "insufficient-reviews"
+                  ? "font-mono tabular-nums"
+                  : ""
+              }`}
+            >
+              {vfm.label}
             </span>
           )}
         </div>

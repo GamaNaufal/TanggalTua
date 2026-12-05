@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/auth/AuthContext";
 import DashboardPage from "@/app/dashboard/page";
 import SuggestPlacePage from "@/app/usul-tempat/page";
 import { PinPickerMap } from "@/components/map/PinPickerMap";
+import { BestUnderBudget } from "@/components/dashboard/BestUnderBudget";
 import { UNDIP_GATE_COORDS } from "@/lib/domain/constants";
 import { repositories } from "@/lib/repositories";
 
@@ -414,5 +415,32 @@ describe("Task 11: Public Analytics Dashboard (/dashboard) & Suggest Place (/usu
     expect(publicPlaces).toHaveLength(0);
 
     expect(container.textContent).not.toContain("\u2014");
+  });
+
+  test("BestUnderBudget renders 'Belum ada harga aktif' instead of 'Baru (X/3 ulasan)' when reviewCount >= 3 and vfmScore is null", () => {
+    render(
+      <BestUnderBudget
+        maxBudget={15000}
+        loading={false}
+        error={null}
+        onMaxBudgetChange={vi.fn()}
+        items={[
+          {
+            placeId: "p-no-vfm",
+            placeName: "Warung Tanpa Harga Aktif",
+            category: "Warteg",
+            zone: "Banjarsari",
+            menuItemId: "m-1",
+            menuName: "Nasi Sayur",
+            price: 10000,
+            vfmScore: null,
+            reviewCount: 4,
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Belum ada harga aktif")).toBeInTheDocument();
+    expect(screen.queryByText(/Baru \(4\/3 ulasan\)/i)).not.toBeInTheDocument();
   });
 });

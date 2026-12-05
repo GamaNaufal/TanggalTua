@@ -8,6 +8,7 @@ import { CrowdHeatmapGrid } from "@/components/places/CrowdHeatmapGrid";
 import {
   formatRupiah,
   getCrowdPresentation,
+  getVfmBadgePresentation,
   useTembalangLocation,
 } from "@/components/places/placePresentation";
 import { PriceHistoryDrawer } from "@/components/places/PriceHistoryDrawer";
@@ -33,7 +34,7 @@ import {
 } from "@/components/ui/Icons";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateFeedback";
-import { MENU_CATEGORY_LABELS } from "@/lib/domain/constants";
+import { MENU_CATEGORY_LABELS, VFM_CONFIG } from "@/lib/domain/constants";
 import { formatDistance } from "@/lib/domain/geo";
 import type {
   CrowdLevel,
@@ -99,6 +100,21 @@ function getBannerStyle(tone: BannerState["tone"]): string {
     return "border-status-ramai/30 bg-status-ramai-bg text-status-ramai";
   }
   return "border-brand-ink/30 bg-brand-soft text-status-sepi";
+}
+
+function buildPostSaveBanner(
+  successMessage: string,
+  refreshed: boolean,
+  preferredTone: BannerState["tone"] = "success"
+): BannerState {
+  if (refreshed) {
+    return { tone: preferredTone, message: successMessage };
+  }
+  const trimmed = successMessage.replace(/\.$/, "");
+  return {
+    tone: "warm",
+    message: `${trimmed}, namun gagal memuat ulang tampilan terbaru. Silakan muat ulang halaman.`,
+  };
 }
 
 interface ReportDialogProps {
@@ -260,6 +276,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const userId = user?.id ?? null;
+  const authLoading = auth?.loading ?? false;
 
   const {
     userCoords,
@@ -292,15 +309,27 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
 
   const hasLoadedForId = detailState !== null && detailState.placeId === placeId;
   const detail = hasLoadedForId ? detailState.detail : null;
-  const isInitialLoading = loading || (!hasLoadedForId && !error);
+  const isInitialLoading =
+    (authLoading && detailState === null) ||
+    loading ||
+    (!hasLoadedForId && !error);
 
-  const refreshDetailSilently = useCallback(async () => {
-    const fresh = await repositories.place.getPlaceDetail(placeId, userCoords);
-    setDetailState({ placeId, detail: fresh });
-    setFetchedAtMs(Date.now());
+  const refreshDetailSilently = useCallback(async (): Promise<boolean> => {
+    try {
+      const fresh = await repositories.place.getPlaceDetail(placeId, userCoords);
+      setDetailState({ placeId, detail: fresh });
+      setFetchedAtMs(Date.now());
+      return true;
+    } catch {
+      return false;
+    }
   }, [placeId, userCoords]);
 
   useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
     let active = true;
 
     async function loadDetail() {
@@ -331,7 +360,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
     return () => {
       active = false;
     };
-  }, [placeId, userCoords, userId, reloadTick]);
+  }, [authLoading, placeId, userCoords, userId, reloadTick]);
 
   const sortedMenus = useMemo(() => {
     if (!detail) {
@@ -388,7 +417,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
   }
 
   async function handlePriceSuccess(outcome: QuickPriceSubmitOutcome) {
-    await refreshDetailSilently();
+    const refreshed = await refreshDetailSilently();
     const savedAmount = formatRupiah(outcome.result.priceEntry.price);
     const isFlagged = outcome.result.priceEntry.status === "flagged";
 
@@ -398,27 +427,35 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
         : outcome.crowdUpdated
           ? " Laporan keramaian juga diperbarui."
           : "";
-      setBanner({
-        tone: "warm",
-        message: `Harga ${savedAmount} tercatat sebagai anomali (> 50% dari median) dan masuk antrean ditinjau admin.${extraCrowd}`,
-      });
+      setBanner(
+        buildPostSaveBanner(
+          `Harga ${savedAmount} tercatat sebagai anomali (> 50% dari median) dan masuk antrean ditinjau admin.${extraCrowd}`,
+          refreshed,
+          "warm"
+        )
+      );
       return;
     }
 
     if (outcome.crowdWarning) {
-      setBanner({
-        tone: "warm",
-        message: `Harga menu berhasil disimpan. Catatan keramaian: ${outcome.crowdWarning}`,
-      });
+      setBanner(
+        buildPostSaveBanner(
+          `Harga menu berhasil disimpan. Catatan keramaian: ${outcome.crowdWarning}`,
+          refreshed,
+          "warm"
+        )
+      );
       return;
     }
 
-    setBanner({
-      tone: "success",
-      message: outcome.crowdUpdated
-        ? "Harga menu dan kondisi keramaian berhasil diperbarui."
-        : "Harga menu berhasil disimpan.",
-    });
+    setBanner(
+      buildPostSaveBanner(
+        outcome.crowdUpdated
+          ? "Harga menu dan kondisi keramaian berhasil diperbarui."
+          : "Harga menu berhasil disimpan.",
+        refreshed
+      )
+    );
   }
 
   async function handleStandaloneCrowdSubmit(level: CrowdLevel) {
@@ -428,12 +465,14 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
     setCrowdSubmitting(true);
     try {
       await repositories.crowd.submitCrowdReport({ placeId, level });
-      await refreshDetailSilently();
       setCrowdPickerOpen(false);
-      setBanner({
-        tone: "success",
-        message: "Laporan kondisi keramaian saat ini berhasil diperbarui.",
-      });
+      const refreshed = await refreshDetailSilently();
+      setBanner(
+        buildPostSaveBanner(
+          "Laporan kondisi keramaian saat ini berhasil diperbarui.",
+          refreshed
+        )
+      );
     } catch (err) {
       setBanner({
         tone: "warm",
@@ -448,14 +487,20 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
   }
 
   async function handleReviewSuccess(_review: unknown, isEdit: boolean) {
-    await refreshDetailSilently();
-    setBanner({
-      tone: "success",
-      message: isEdit
-        ? "Perubahan ulasan anonim Anda berhasil disimpan."
-        : "Ulasan anonim Anda berhasil dikirim sebagai Mahasiswa Undip.",
-    });
+    const refreshed = await refreshDetailSilently();
+    setBanner(
+      buildPostSaveBanner(
+        isEdit
+          ? "Perubahan ulasan anonim Anda berhasil disimpan."
+          : "Ulasan anonim Anda berhasil dikirim sebagai Mahasiswa Undip.",
+        refreshed
+      )
+    );
   }
+
+  const vfm = detail
+    ? getVfmBadgePresentation(detail.vfmScore, detail.reviewCount)
+    : null;
 
   return (
     <AppShell maxWidth="default">
@@ -631,20 +676,26 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                     <p className="text-xs font-semibold text-ink-muted">
                       Skor Value for Money
                     </p>
-                    {detail.vfmScore !== null && detail.reviewCount >= 3 ? (
+                    {vfm?.status === "scored" ? (
                       <p className="mt-1 flex items-baseline gap-1.5">
                         <span className="text-xs font-bold text-status-sepi">
                           VfM
                         </span>
                         <span className="text-2xl font-bold font-mono tabular-nums text-ink">
-                          {detail.vfmScore}/100
+                          {vfm.score}/100
                         </span>
                       </p>
-                    ) : (
-                      <p className="mt-1 inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-sm font-mono tabular-nums font-semibold text-ink">
-                        Baru ({detail.reviewCount}/3 ulasan)
+                    ) : vfm ? (
+                      <p
+                        className={`mt-1 inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-sm font-semibold text-ink ${
+                          vfm.status === "insufficient-reviews"
+                            ? "font-mono tabular-nums"
+                            : ""
+                        }`}
+                      >
+                        {vfm.label}
                       </p>
-                    )}
+                    ) : null}
                   </div>
 
                   <div className="text-right">
@@ -664,10 +715,11 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                   </div>
                 </div>
 
-                {detail.vfmScore === null || detail.reviewCount < 3 ? (
+                {vfm && vfm.status !== "scored" ? (
                   <p className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
-                    Skor Value for Money baru ditampilkan secara numerik setelah
-                    minimal 3 ulasan aktif terkumpul.
+                    {vfm.status === "insufficient-reviews"
+                      ? `Skor Value for Money baru ditampilkan secara numerik setelah minimal ${VFM_CONFIG.minReviews} ulasan aktif terkumpul.`
+                      : `Sudah ada ${detail.reviewCount} ulasan, namun belum ada harga menu aktif untuk menghitung skor Value for Money.`}
                   </p>
                 ) : null}
 

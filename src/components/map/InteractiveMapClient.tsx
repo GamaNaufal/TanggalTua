@@ -9,6 +9,7 @@ import {
   getCrowdPresentation,
   getDisplayPrice,
   getPriceTierMeta,
+  getVfmBadgePresentation,
   PRICE_TIER_LEGEND,
 } from "@/components/places/placePresentation";
 import { CloseIcon, CrowdIcon, MapPinIcon } from "@/components/ui/Icons";
@@ -96,7 +97,9 @@ export function InteractiveMapClient({
 
       const priceText =
         displayPrice !== null ? formatRupiah(displayPrice) : "Harga belum tercatat";
-      marker.bindTooltip(`${place.name} - ${priceText}`, { direction: "top" });
+      const tooltipEl = document.createElement("span");
+      tooltipEl.textContent = `${place.name} - ${priceText}`;
+      marker.bindTooltip(tooltipEl, { direction: "top" });
       marker.on("click", (event) => {
         L.DomEvent?.stopPropagation?.(event);
         onSelectPlaceRef.current(place.id);
@@ -134,10 +137,9 @@ export function InteractiveMapClient({
   const selectedCrowd = selectedPlace
     ? getCrowdPresentation(selectedPlace.currentCrowd, referenceTimeMs)
     : null;
-  const selectedHasVfm =
-    selectedPlace !== null &&
-    selectedPlace.vfmScore !== null &&
-    selectedPlace.reviewCount >= 3;
+  const selectedVfm = selectedPlace
+    ? getVfmBadgePresentation(selectedPlace.vfmScore, selectedPlace.reviewCount)
+    : null;
 
   return (
     <div className="relative h-full w-full">
@@ -217,24 +219,30 @@ export function InteractiveMapClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {selectedHasVfm ? (
+              {selectedVfm?.status === "scored" ? (
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
-                    (selectedPlace.vfmScore ?? 0) >= 75
+                    selectedVfm.isHigh
                       ? "bg-brand-ink text-white"
                       : "bg-brand-soft text-status-sepi"
                   }`}
                 >
                   <span>VfM</span>
                   <span className="font-mono tabular-nums font-bold">
-                    {selectedPlace.vfmScore}/100
+                    {selectedVfm.score}/100
                   </span>
                 </span>
-              ) : (
-                <span className="inline-flex items-center rounded-md bg-surface-muted border border-border px-2 py-0.5 text-xs font-medium text-ink-muted font-mono tabular-nums">
-                  Baru ({selectedPlace.reviewCount}/3 ulasan)
+              ) : selectedVfm ? (
+                <span
+                  className={`inline-flex items-center rounded-md bg-surface-muted border border-border px-2 py-0.5 text-xs font-medium text-ink-muted ${
+                    selectedVfm.status === "insufficient-reviews"
+                      ? "font-mono tabular-nums"
+                      : ""
+                  }`}
+                >
+                  {selectedVfm.label}
                 </span>
-              )}
+              ) : null}
 
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${selectedCrowd.badgeClass}`}

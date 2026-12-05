@@ -6,6 +6,7 @@ import HomePage from "@/app/page";
 import PetaPage from "@/app/peta/page";
 import { TembalangMap } from "@/components/map/TembalangMap";
 import { InteractiveMapClient } from "@/components/map/InteractiveMapClient";
+import { PlaceCard } from "@/components/places/PlaceCard";
 import { UNDIP_GATE_COORDS } from "@/lib/domain/constants";
 import type { PublicPlaceSummary } from "@/lib/domain/types";
 import { repositories } from "@/lib/repositories";
@@ -533,5 +534,60 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
     expect(previewCard).toHaveClass("z-10");
     expect(canvas).not.toContainElement(legend);
     expect(canvas).not.toContainElement(previewCard);
+  });
+
+  test("escapes place name safely in Leaflet bindTooltip using an HTMLElement with textContent", () => {
+    const xssPlace = makePlace({
+      id: "p-xss",
+      name: "Warung <img src=x onerror=alert(1)>",
+      cheapestMainPrice: 10000,
+    });
+
+    render(
+      <InteractiveMapClient
+        places={[xssPlace]}
+        selectedPlaceId={null}
+        onSelectPlace={vi.fn()}
+      />
+    );
+
+    expect(leafletSpies.markers).toHaveLength(1);
+    const bindCalls = leafletSpies.markers[0].bindTooltip.mock.calls;
+    expect(bindCalls).toHaveLength(1);
+
+    const tooltipContent = bindCalls[0][0];
+    expect(tooltipContent).toBeInstanceOf(HTMLElement);
+    expect(typeof tooltipContent).not.toBe("string");
+
+    const tooltipEl = tooltipContent as HTMLElement;
+    expect(tooltipEl.textContent).toBe("Warung <img src=x onerror=alert(1)> - Rp 10.000");
+    expect(tooltipEl.querySelector("img")).toBeNull();
+    expect(tooltipEl.innerHTML).not.toContain("<img");
+  });
+
+  test("renders 'Belum ada harga aktif' instead of 'Baru (X/3 ulasan)' when reviewCount >= 3 and vfmScore is null", () => {
+    const placeWithoutActivePrice = makePlace({
+      id: "p-no-active-price",
+      name: "Warung Belum Ada Harga",
+      reviewCount: 4,
+      vfmScore: null,
+      cheapestMainPrice: null,
+      representativePrice: null,
+    });
+
+    const { unmount } = render(<PlaceCard place={placeWithoutActivePrice} />);
+    expect(screen.getByText("Belum ada harga aktif")).toBeInTheDocument();
+    expect(screen.queryByText(/Baru \(4\/3 ulasan\)/i)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <InteractiveMapClient
+        places={[placeWithoutActivePrice]}
+        selectedPlaceId="p-no-active-price"
+        onSelectPlace={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Belum ada harga aktif")).toBeInTheDocument();
+    expect(screen.queryByText(/Baru \(4\/3 ulasan\)/i)).not.toBeInTheDocument();
   });
 });

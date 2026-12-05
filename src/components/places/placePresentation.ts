@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { UNDIP_GATE_COORDS } from "@/lib/domain/constants";
+import { UNDIP_GATE_COORDS, VFM_CONFIG } from "@/lib/domain/constants";
 import type {
   Coordinates,
   CrowdLabel,
@@ -17,6 +17,44 @@ export function getDisplayPrice(
   place: Pick<PublicPlaceSummary, "cheapestMainPrice" | "representativePrice">
 ): number | null {
   return place.cheapestMainPrice ?? place.representativePrice;
+}
+
+export type VfmBadgePresentation =
+  | {
+      status: "scored";
+      score: number;
+      isHigh: boolean;
+    }
+  | {
+      status: "insufficient-reviews";
+      label: string;
+    }
+  | {
+      status: "no-active-price";
+      label: string;
+    };
+
+export function getVfmBadgePresentation(
+  vfmScore: number | null,
+  reviewCount: number
+): VfmBadgePresentation {
+  if (vfmScore !== null && reviewCount >= VFM_CONFIG.minReviews) {
+    return {
+      status: "scored",
+      score: vfmScore,
+      isHigh: vfmScore >= 75,
+    };
+  }
+  if (reviewCount < VFM_CONFIG.minReviews) {
+    return {
+      status: "insufficient-reviews",
+      label: `Baru (${reviewCount}/${VFM_CONFIG.minReviews} ulasan)`,
+    };
+  }
+  return {
+    status: "no-active-price",
+    label: "Belum ada harga aktif",
+  };
 }
 
 export type PriceTierKey = "cheap" | "mid" | "pricy" | "unknown";
