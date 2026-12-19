@@ -29,11 +29,13 @@ import type {
 export interface SignUpInput {
   email: string;
   password: string;
+  captchaToken?: string;
 }
 
 export interface SignInInput {
   email: string;
   password: string;
+  captchaToken?: string;
 }
 
 export interface MyPriceContribution {
