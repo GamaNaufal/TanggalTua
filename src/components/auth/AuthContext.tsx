@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Profile } from "@/lib/domain/types";
+import { isMockBackendEnabled } from "@/lib/config/env";
 import {
   repositories,
   type SignInInput,
@@ -44,6 +45,7 @@ export interface AuthContextValue {
   user: Profile | null;
   loading: boolean;
   error: string | null;
+  isMockMode: boolean;
   signIn: (input: SignInInput) => Promise<Profile>;
   signUp: (input: SignUpInput) => Promise<Profile>;
   signOut: () => Promise<void>;
@@ -54,6 +56,7 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const isMockMode = isMockBackendEnabled();
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +136,11 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, []);
 
   const resetMockDatabase = useCallback(async (): Promise<void> => {
+    if (!isMockBackendEnabled()) {
+      throw new Error(
+        "Reset data simulasi hanya tersedia saat mode mock lokal aktif."
+      );
+    }
     await repositories.resetMockDatabase();
     setUser(null);
     setError(null);
@@ -145,6 +153,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         user,
         loading,
         error,
+        isMockMode,
         signIn,
         signUp,
         signOut,

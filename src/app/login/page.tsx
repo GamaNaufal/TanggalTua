@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  Suspense,
+  useCallback,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { MOCK_DEMO_ACCOUNTS, useAuth } from "@/components/auth/AuthContext";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 import { AppShell } from "@/components/shell/AppShell";
 import {
   AlertIcon,
@@ -12,6 +19,7 @@ import {
   UserIcon,
 } from "@/components/ui/Icons";
 import { LoadingState } from "@/components/ui/StateFeedback";
+import { getTurnstileSiteKey, isMockBackendEnabled } from "@/lib/config/env";
 import { sanitizeRedirectPath } from "@/lib/domain/validation";
 
 type AuthMode = "signin" | "signup";
@@ -22,6 +30,8 @@ function LoginFormClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, signIn, signUp, signOut } = useAuth();
+  const isMockMode = isMockBackendEnabled();
+  const turnstileSiteKey = getTurnstileSiteKey();
 
   const redirectTarget = sanitizeRedirectPath(searchParams.get("redirect"));
 
@@ -34,7 +44,18 @@ function LoginFormClient() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [demoNotice, setDemoNotice] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const handleTurnstileTokenChange = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+    if (token) {
+      setFormError((prev) =>
+        prev === "Selesaikan verifikasi keamanan terlebih dahulu." ? null : prev
+      );
+    }
+  }, []);
 
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode);
@@ -52,6 +73,9 @@ function LoginFormClient() {
   }
 
   function handleFillDemoAccount(accountId: "user" | "admin") {
+    if (!isMockMode) {
+      return;
+    }
     const preset = MOCK_DEMO_ACCOUNTS.find((item) => item.id === accountId);
     if (!preset) {
       return;
@@ -97,15 +121,28 @@ function LoginFormClient() {
       return;
     }
 
+    if (turnstileSiteKey && !captchaToken) {
+      setFormError("Selesaikan verifikasi keamanan terlebih dahulu.");
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const payload =
+        turnstileSiteKey && captchaToken
+          ? { email: normalizedEmail, password, captchaToken }
+          : { email: normalizedEmail, password };
       if (mode === "signin") {
-        await signIn({ email: normalizedEmail, password });
+        await signIn(payload);
       } else {
-        await signUp({ email: normalizedEmail, password });
+        await signUp(payload);
       }
       router.push(redirectTarget);
     } catch (err) {
+      if (turnstileSiteKey) {
+        setCaptchaToken(null);
+        setTurnstileResetSignal((prev) => prev + 1);
+      }
       setFormError(
         err instanceof Error
           ? err.message
@@ -319,10 +356,20 @@ function LoginFormClient() {
 
           {mode === "signup" ? (
             <p className="text-xs text-ink-muted leading-relaxed rounded-lg bg-surface-muted border border-border px-3 py-2.5">
-              Akun baru langsung aktif tanpa tautan konfirmasi email. Di tampilan
-              publik, kontribusi Anda ditampilkan anonim sebagai{" "}
+              {isMockMode
+                ? "Akun baru langsung aktif tanpa tautan konfirmasi email. "
+                : ""}
+              Di tampilan publik, kontribusi Anda ditampilkan anonim sebagai{" "}
               <strong className="font-semibold text-ink">Mahasiswa Undip</strong>.
             </p>
+          ) : null}
+
+          {turnstileSiteKey ? (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              onTokenChange={handleTurnstileTokenChange}
+              resetSignal={turnstileResetSignal}
+            />
           ) : null}
 
           <button
@@ -339,39 +386,41 @@ function LoginFormClient() {
         </form>
       </section>
 
-      <section
-        aria-label="Akun demo Simulasi Fase 1"
-        className="bg-surface border border-border rounded-xl p-5 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-sm font-bold text-ink">Simulasi Fase 1</h2>
-          <span className="text-xs font-mono text-ink-muted">
-            Sandi demo: password123
-          </span>
-        </div>
-        <p className="text-xs text-ink-muted leading-relaxed">
-          Gunakan tombol cepat di bawah untuk mengisi kredensial akun simulasi
-          tanpa mendaftar ulang.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleFillDemoAccount("user")}
-            className="min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <UserIcon size={16} className="text-status-sepi" />
-            <span>Isi Akun Mahasiswa</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFillDemoAccount("admin")}
-            className="min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <ShieldIcon size={16} className="text-status-sepi" />
-            <span>Isi Akun Admin</span>
-          </button>
-        </div>
-      </section>
+      {isMockMode ? (
+        <section
+          aria-label="Akun demo Simulasi Fase 1"
+          className="bg-surface border border-border rounded-xl p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h2 className="text-sm font-bold text-ink">Simulasi Fase 1</h2>
+            <span className="text-xs font-mono text-ink-muted">
+              Sandi demo: password123
+            </span>
+          </div>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Gunakan tombol cepat di bawah untuk mengisi kredensial akun simulasi
+            tanpa mendaftar ulang.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleFillDemoAccount("user")}
+              className="min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <UserIcon size={16} className="text-status-sepi" />
+              <span>Isi Akun Mahasiswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFillDemoAccount("admin")}
+              className="min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <ShieldIcon size={16} className="text-status-sepi" />
+              <span>Isi Akun Admin</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -383,7 +432,7 @@ export default function LoginPage() {
         fallback={
           <LoadingState
             message="Memuat formulir masuk..."
-            description="Menyiapkan sesi autentikasi lokal TanggalTua."
+            description="Menyiapkan sesi autentikasi TanggalTua."
           />
         }
       >

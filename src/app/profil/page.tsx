@@ -17,6 +17,7 @@ import {
   UserIcon,
 } from "@/components/ui/Icons";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/StateFeedback";
+import { isMockBackendEnabled } from "@/lib/config/env";
 import { repositories, type MyContributions } from "@/lib/repositories";
 import type { EntryStatus, PlaceStatus } from "@/lib/domain/types";
 
@@ -97,6 +98,7 @@ function renderPlaceStatusBadge(status: PlaceStatus) {
 }
 
 export default function ProfilePage() {
+  const isMockMode = isMockBackendEnabled();
   const { user, loading: authLoading, signIn, signOut, resetMockDatabase } = useAuth();
   const userId = user?.id ?? null;
 
@@ -169,6 +171,9 @@ export default function ProfilePage() {
   }, [contributions]);
 
   async function handleSwitchAccount(accountId: "user" | "admin") {
+    if (!isMockMode) {
+      return;
+    }
     const preset = MOCK_DEMO_ACCOUNTS.find((item) => item.id === accountId);
     if (!preset) {
       return;
@@ -213,6 +218,9 @@ export default function ProfilePage() {
   }
 
   async function handleResetData() {
+    if (!isMockMode) {
+      return;
+    }
     setSwitcherBusy(true);
     setSwitcherError(null);
     setSwitcherMessage(null);
@@ -357,14 +365,44 @@ export default function ProfilePage() {
         {authLoading ? (
           <LoadingState
             message="Memuat status sesi profil..."
-            description="Memeriksa akun aktif di penyimpanan lokal."
+            description={
+              isMockMode
+                ? "Memeriksa akun aktif di penyimpanan lokal."
+                : "Memeriksa sesi akun aktif."
+            }
           />
         ) : !user ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-            <section className="lg:col-span-2 bg-surface border border-border rounded-xl p-6 space-y-4">
+          <div
+            className={
+              isMockMode
+                ? "grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
+                : "space-y-4"
+            }
+          >
+            <section
+              className={`${
+                isMockMode ? "lg:col-span-2 " : ""
+              }bg-surface border border-border rounded-xl p-6 space-y-4`}
+            >
               <div className="w-12 h-12 rounded-lg bg-surface-muted border border-border text-ink-muted flex items-center justify-center">
                 <UserIcon size={22} />
               </div>
+              {!isMockMode && switcherMessage ? (
+                <p
+                  role="status"
+                  className="rounded-lg border border-brand-ink/30 bg-brand-soft px-3 py-2 text-xs font-medium text-status-sepi"
+                >
+                  {switcherMessage}
+                </p>
+              ) : null}
+              {!isMockMode && switcherError ? (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-status-ramai/30 bg-status-ramai-bg px-3 py-2 text-xs font-medium text-status-ramai"
+                >
+                  {switcherError}
+                </p>
+              ) : null}
               <div className="space-y-1.5">
                 <h2 className="text-base font-bold text-ink">
                   Masuk untuk Melihat Kontribusi Anda
@@ -389,14 +427,22 @@ export default function ProfilePage() {
                 </Link>
               </div>
             </section>
-            <div className="lg:col-span-1">{simulationCard}</div>
+            {isMockMode ? <div className="lg:col-span-1">{simulationCard}</div> : null}
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <div
+              className={
+                isMockMode
+                  ? "grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
+                  : "space-y-4"
+              }
+            >
               <section
                 aria-label="Informasi Akun"
-                className="lg:col-span-2 bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5"
+                className={`${
+                  isMockMode ? "lg:col-span-2 " : ""
+                }bg-surface border border-border rounded-xl p-5 sm:p-6 space-y-5`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -431,16 +477,38 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
-                  {user.role === "admin" ? (
-                    <Link
-                      href="/admin"
-                      className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover transition-colors"
-                    >
-                      <ShieldIcon size={16} />
-                      <span>Buka Panel Admin</span>
-                    </Link>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {user.role === "admin" ? (
+                      <Link
+                        href="/admin"
+                        className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover transition-colors"
+                      >
+                        <ShieldIcon size={16} />
+                        <span>Buka Panel Admin</span>
+                      </Link>
+                    ) : null}
+                    {!isMockMode ? (
+                      <button
+                        type="button"
+                        disabled={switcherBusy}
+                        onClick={() => void handleSignOut()}
+                        className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border"
+                      >
+                        <LogOutIcon size={16} />
+                        <span>Keluar</span>
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
+
+                {!isMockMode && switcherError ? (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-status-ramai/30 bg-status-ramai-bg px-3 py-2 text-xs font-medium text-status-ramai"
+                  >
+                    {switcherError}
+                  </p>
+                ) : null}
 
                 {user.isBanned ? (
                   <div
@@ -480,7 +548,7 @@ export default function ProfilePage() {
                 </div>
               </section>
 
-              <div className="lg:col-span-1">{simulationCard}</div>
+              {isMockMode ? <div className="lg:col-span-1">{simulationCard}</div> : null}
             </div>
 
             <section aria-label="Riwayat Kontribusi Pribadi" className="space-y-4">

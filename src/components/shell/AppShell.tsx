@@ -13,6 +13,7 @@ import {
   MOCK_DEMO_ACCOUNTS,
   useOptionalAuth,
 } from "@/components/auth/AuthContext";
+import { isMockBackendEnabled } from "@/lib/config/env";
 import { repositories, type SignInInput } from "@/lib/repositories";
 import {
   BowlIcon,
@@ -63,6 +64,7 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const currentPath = pathname ?? "/";
+  const isMockMode = isMockBackendEnabled();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const loading = auth?.loading ?? false;
@@ -70,7 +72,15 @@ export function AppShell({
     auth?.signIn ?? ((input: SignInInput) => repositories.auth.signIn(input));
   const signOut = auth?.signOut ?? (() => repositories.auth.signOut());
   const resetMockDatabase =
-    auth?.resetMockDatabase ?? (() => repositories.resetMockDatabase());
+    auth?.resetMockDatabase ??
+    (async () => {
+      if (!isMockBackendEnabled()) {
+        throw new Error(
+          "Reset data simulasi hanya tersedia saat mode mock lokal aktif."
+        );
+      }
+      await repositories.resetMockDatabase();
+    });
 
   const [simMenuOpen, setSimMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -119,6 +129,9 @@ export function AppShell({
   }, [simMenuOpen, mobileMenuOpen]);
 
   async function handleDemoSwitch(accountId: "user" | "admin") {
+    if (!isMockMode) {
+      return;
+    }
     const preset = MOCK_DEMO_ACCOUNTS.find((item) => item.id === accountId);
     if (!preset) {
       return;
@@ -155,6 +168,9 @@ export function AppShell({
   }
 
   async function handleResetSimulation() {
+    if (!isMockMode) {
+      return;
+    }
     setActionBusy(true);
     setActionMessage(null);
     try {
@@ -256,91 +272,93 @@ export function AppShell({
               <span>Usul Tempat</span>
             </Link>
 
-            <div className="relative hidden md:block" ref={simContainerRef}>
-              <button
-                ref={simTriggerRef}
-                type="button"
-                aria-expanded={simMenuOpen}
-                aria-controls="desktop-sim-panel"
-                onClick={() => {
-                  setSimMenuOpen((prev) => !prev);
-                  setActionMessage(null);
-                }}
-                className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-border-strong bg-surface text-ink text-xs font-medium hover:bg-surface-muted transition-colors"
-              >
-                <span>Simulasi Fase 1</span>
-                <ChevronDownIcon size={15} />
-              </button>
-
-              {simMenuOpen ? (
-                <div
-                  id="desktop-sim-panel"
-                  role="dialog"
-                  aria-label="Simulasi Akun Fase 1"
-                  className="absolute right-0 mt-2 w-64 rounded-xl border border-border bg-surface p-3 shadow-sheet z-40 space-y-2"
+            {isMockMode ? (
+              <div className="relative hidden md:block" ref={simContainerRef}>
+                <button
+                  ref={simTriggerRef}
+                  type="button"
+                  aria-expanded={simMenuOpen}
+                  aria-controls="desktop-sim-panel"
+                  onClick={() => {
+                    setSimMenuOpen((prev) => !prev);
+                    setActionMessage(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-border-strong bg-surface text-ink text-xs font-medium hover:bg-surface-muted transition-colors"
                 >
-                  <p className="text-xs font-semibold text-ink px-1">
-                    Simulasi Akun (Fase 1 Mock)
-                  </p>
-                  {actionMessage ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-status-ramai bg-status-ramai-bg rounded-md px-2 py-1.5"
-                    >
-                      {actionMessage}
+                  <span>Simulasi Fase 1</span>
+                  <ChevronDownIcon size={15} />
+                </button>
+
+                {simMenuOpen ? (
+                  <div
+                    id="desktop-sim-panel"
+                    role="dialog"
+                    aria-label="Simulasi Akun Fase 1"
+                    className="absolute right-0 mt-2 w-64 rounded-xl border border-border bg-surface p-3 shadow-sheet z-40 space-y-2"
+                  >
+                    <p className="text-xs font-semibold text-ink px-1">
+                      Simulasi Akun (Fase 1 Mock)
                     </p>
-                  ) : null}
-                  <div className="flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => void handleDemoSwitch("user")}
-                      className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink bg-surface-muted hover:bg-brand-soft hover:text-status-sepi transition-colors flex items-center justify-between gap-2"
-                    >
-                      <span>Masuk Akun Mahasiswa</span>
-                      {user?.email === "mahasiswa@example.com" ? (
-                        <span className="text-[11px] font-semibold text-status-sepi">
-                          Aktif
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => void handleDemoSwitch("admin")}
-                      className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink bg-surface-muted hover:bg-brand-soft hover:text-status-sepi transition-colors flex items-center justify-between gap-2"
-                    >
-                      <span>Masuk Akun Admin</span>
-                      {user?.email === "admin@tanggaltua.id" ? (
-                        <span className="text-[11px] font-semibold text-status-sepi">
-                          Aktif
-                        </span>
-                      ) : null}
-                    </button>
-                    {user ? (
+                    {actionMessage ? (
+                      <p
+                        role="alert"
+                        className="text-xs text-status-ramai bg-status-ramai-bg rounded-md px-2 py-1.5"
+                      >
+                        {actionMessage}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-col gap-1.5">
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => void handleSignOut()}
-                        className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink hover:bg-surface-muted border border-border transition-colors flex items-center gap-2"
+                        onClick={() => void handleDemoSwitch("user")}
+                        className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink bg-surface-muted hover:bg-brand-soft hover:text-status-sepi transition-colors flex items-center justify-between gap-2"
                       >
-                        <LogOutIcon size={15} />
-                        <span>Keluar Akun</span>
+                        <span>Masuk Akun Mahasiswa</span>
+                        {user?.email === "mahasiswa@example.com" ? (
+                          <span className="text-[11px] font-semibold text-status-sepi">
+                            Aktif
+                          </span>
+                        ) : null}
                       </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => void handleResetSimulation()}
-                      className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-accent-warm-ink bg-accent-warm-bg border border-accent-warm/40 hover:bg-surface-muted disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border transition-colors flex items-center gap-2"
-                    >
-                      <RefreshIcon size={15} />
-                      <span>Reset Data Simulasi</span>
-                    </button>
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleDemoSwitch("admin")}
+                        className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink bg-surface-muted hover:bg-brand-soft hover:text-status-sepi transition-colors flex items-center justify-between gap-2"
+                      >
+                        <span>Masuk Akun Admin</span>
+                        {user?.email === "admin@tanggaltua.id" ? (
+                          <span className="text-[11px] font-semibold text-status-sepi">
+                            Aktif
+                          </span>
+                        ) : null}
+                      </button>
+                      {user ? (
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleSignOut()}
+                          className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-ink hover:bg-surface-muted border border-border transition-colors flex items-center gap-2"
+                        >
+                          <LogOutIcon size={15} />
+                          <span>Keluar Akun</span>
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleResetSimulation()}
+                        className="min-h-11 w-full px-3 py-2 rounded-lg text-left text-xs font-medium text-accent-warm-ink bg-accent-warm-bg border border-accent-warm/40 hover:bg-surface-muted disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border transition-colors flex items-center gap-2"
+                      >
+                        <RefreshIcon size={15} />
+                        <span>Reset Data Simulasi</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {loading ? (
               <span className="inline-flex items-center min-h-11 px-2.5 sm:px-3 text-xs font-medium text-ink-muted shrink-0">
@@ -411,55 +429,77 @@ export function AppShell({
               ) : null}
             </div>
 
-            <div className="border-t border-border pt-3 space-y-2">
-              <p className="text-xs font-semibold text-ink-muted">
-                Simulasi Akun (Fase 1 Mock)
-              </p>
-              {actionMessage ? (
-                <p
-                  role="alert"
-                  className="text-xs text-status-ramai bg-status-ramai-bg rounded-md px-2.5 py-1.5"
-                >
-                  {actionMessage}
+            {isMockMode ? (
+              <div className="border-t border-border pt-3 space-y-2">
+                <p className="text-xs font-semibold text-ink-muted">
+                  Simulasi Akun (Fase 1 Mock)
                 </p>
-              ) : null}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={actionBusy}
-                  onClick={() => void handleDemoSwitch("user")}
-                  className="min-h-11 px-3 py-2 rounded-lg bg-surface-muted border border-border text-xs font-medium text-ink hover:bg-brand-soft hover:text-status-sepi transition-colors"
-                >
-                  Pakai Akun Mahasiswa
-                </button>
-                <button
-                  type="button"
-                  disabled={actionBusy}
-                  onClick={() => void handleDemoSwitch("admin")}
-                  className="min-h-11 px-3 py-2 rounded-lg bg-surface-muted border border-border text-xs font-medium text-ink hover:bg-brand-soft hover:text-status-sepi transition-colors"
-                >
-                  Pakai Akun Admin
-                </button>
-                {user ? (
+                {actionMessage ? (
+                  <p
+                    role="alert"
+                    className="text-xs text-status-ramai bg-status-ramai-bg rounded-md px-2.5 py-1.5"
+                  >
+                    {actionMessage}
+                  </p>
+                ) : null}
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={actionBusy}
-                    onClick={() => void handleSignOut()}
-                    className="min-h-11 px-3 py-2 rounded-lg border border-border-strong bg-surface text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+                    onClick={() => void handleDemoSwitch("user")}
+                    className="min-h-11 px-3 py-2 rounded-lg bg-surface-muted border border-border text-xs font-medium text-ink hover:bg-brand-soft hover:text-status-sepi transition-colors"
                   >
-                    Keluar Akun
+                    Pakai Akun Mahasiswa
                   </button>
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleDemoSwitch("admin")}
+                    className="min-h-11 px-3 py-2 rounded-lg bg-surface-muted border border-border text-xs font-medium text-ink hover:bg-brand-soft hover:text-status-sepi transition-colors"
+                  >
+                    Pakai Akun Admin
+                  </button>
+                  {user ? (
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() => void handleSignOut()}
+                      className="min-h-11 px-3 py-2 rounded-lg border border-border-strong bg-surface text-xs font-medium text-ink hover:bg-surface-muted transition-colors"
+                    >
+                      Keluar Akun
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleResetSimulation()}
+                    className="min-h-11 px-3 py-2 rounded-lg bg-accent-warm-bg border border-accent-warm/40 text-accent-warm-ink text-xs font-semibold hover:bg-surface-muted disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border transition-colors"
+                  >
+                    Reset Data Simulasi
+                  </button>
+                </div>
+              </div>
+            ) : user ? (
+              <div className="border-t border-border pt-3 space-y-2">
+                {actionMessage ? (
+                  <p
+                    role="alert"
+                    className="text-xs text-status-ramai bg-status-ramai-bg rounded-md px-2.5 py-1.5"
+                  >
+                    {actionMessage}
+                  </p>
                 ) : null}
                 <button
                   type="button"
                   disabled={actionBusy}
-                  onClick={() => void handleResetSimulation()}
-                  className="min-h-11 px-3 py-2 rounded-lg bg-accent-warm-bg border border-accent-warm/40 text-accent-warm-ink text-xs font-semibold hover:bg-surface-muted disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border transition-colors"
+                  onClick={() => void handleSignOut()}
+                  className="inline-flex items-center justify-center gap-2 min-h-11 w-full px-3 py-2 rounded-lg border border-border-strong bg-surface text-sm font-medium text-ink hover:bg-surface-muted transition-colors"
                 >
-                  Reset Data Simulasi
+                  <LogOutIcon size={16} />
+                  <span>Keluar Akun</span>
                 </button>
               </div>
-            </div>
+            ) : null}
           </div>
         ) : null}
       </header>
@@ -479,7 +519,11 @@ export function AppShell({
             TanggalTua · Papan Harga &amp; Kepadatan Tempat Makan Sekitar Undip
             Tembalang
           </p>
-          <p>Mode Simulasi Lokal (Fase 1)</p>
+          {isMockMode ? (
+            <p>Mode Simulasi Lokal (Fase 1)</p>
+          ) : (
+            <p>Data harga &amp; kepadatan komunitas Undip</p>
+          )}
         </div>
       </footer>
 
