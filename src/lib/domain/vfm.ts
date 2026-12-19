@@ -19,15 +19,22 @@ function parseTimestampOrMin(isoTimestamp: string): number {
   return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
 }
 
+export type VfmMenuInput = Pick<MenuItem, "id" | "category" | "status">;
+export type VfmPriceInput = Pick<PriceEntry, "menuItemId" | "price" | "status" | "createdAt">;
+export type VfmReviewInput = Pick<
+  Review,
+  "portionRating" | "tasteRating" | "cleanlinessRating" | "status"
+>;
+
 /**
  * Computes representative price (`P_rep`) for a place from active menu items and active price entries.
  * Uses the median of newest active prices for `"main"` / `"package"` menus, falling back to all active menus.
  */
 export function computeRepresentativePrice(
-  menuItems: MenuItem[],
-  activePrices: PriceEntry[]
+  menuItems: readonly VfmMenuInput[],
+  activePrices: readonly VfmPriceInput[]
 ): number | null {
-  const activeMenusById = new Map<string, MenuItem>();
+  const activeMenusById = new Map<string, VfmMenuInput>();
   for (const menu of menuItems) {
     if (menu.status === "active") {
       activeMenusById.set(menu.id, menu);
@@ -91,7 +98,7 @@ function computeAffordabilityScore(representativePrice: number): number {
  * Returns `vfmScore: null` when active reviews < 3 or when `representativePrice` is missing/non-finite.
  */
 export function computeVfmScore(
-  activeReviews: Review[],
+  activeReviews: readonly VfmReviewInput[],
   representativePrice: number | null
 ): {
   vfmScore: number | null;

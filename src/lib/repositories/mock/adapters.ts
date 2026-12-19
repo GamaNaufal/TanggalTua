@@ -1,9 +1,5 @@
-import {
-  PLACE_CATEGORIES,
-  PRICE_BOUNDS,
-  TEMBALANG_ZONES,
-} from "@/lib/domain/constants";
-import { buildPlaceHeatmap, resolveCurrentCrowd } from "@/lib/domain/crowd";
+import { PLACE_CATEGORIES, PRICE_BOUNDS, TEMBALANG_ZONES } from "@/lib/domain/constants";
+import { resolveCurrentCrowd } from "@/lib/domain/crowd";
 import type {
   MenuItem,
   MockDatabaseState,
@@ -43,18 +39,20 @@ import {
   computePriceTrends,
 } from "./analytics";
 import {
+  buildPublicPlaceDetailFromRows,
+  listPublicPlacesFromRows,
+} from "@/lib/repositories/shared/projections";
+import {
   applyPlacePatch,
   assertValidMenuCategory,
-  comparePlaceSummaries,
-  computePlaceBundle,
   findCurrentUser,
   findEntityOrThrow,
   generateMockId,
-  matchesPlaceFilters,
   requireActiveContributor,
   requireActivePlace,
   requireAdminUser,
   sortTimestampDesc,
+  toMockPublicProjectionRows,
   toPublicProfile,
   toPublicReview,
   validateCoordinates,
@@ -205,37 +203,21 @@ function createPlaceRepository(store: MockDatabaseStore): PlaceRepository {
   return {
     async listPlaces(filters = {}) {
       const db = store.load();
-      const now = new Date();
-      const bundles = db.places
-        .filter((place) => place.status === "active")
-        .map((place) => computePlaceBundle(place, db, filters.userCoords, now))
-        .filter((bundle) => matchesPlaceFilters(bundle, filters));
-
-      return bundles
-        .map((bundle) => bundle.summary)
-        .sort((a, b) => comparePlaceSummaries(a, b, filters));
+      return listPublicPlacesFromRows(
+        toMockPublicProjectionRows(db),
+        filters,
+        new Date()
+      );
     },
 
     async getPlaceDetail(id, userCoords) {
       const db = store.load();
-      const place = db.places.find((p) => p.id === id);
-      if (!place || place.status !== "active") {
-        return null;
-      }
-
-      const now = new Date();
-      const bundle = computePlaceBundle(place, db, userCoords, now);
-      const sortedReviews = sortTimestampDesc(bundle.activeReviews, (r) => r.updatedAt).map(
-        (review) => toPublicReview(review, db.currentUserId)
+      return buildPublicPlaceDetailFromRows(
+        toMockPublicProjectionRows(db),
+        id,
+        userCoords,
+        new Date()
       );
-      const heatmap = buildPlaceHeatmap(bundle.crowdReports);
-
-      return {
-        ...bundle.summary,
-        menus: bundle.publicMenus,
-        reviews: sortedReviews,
-        heatmap,
-      };
     },
 
     async suggestPlace(input) {

@@ -35,12 +35,14 @@ function classifyCrowdLevel(avg: number): Exclude<CrowdLabel, "unknown"> {
   return "ramai";
 }
 
+export type CrowdReportInput = Pick<CrowdReport, "level" | "reportedAt">;
+
 interface ParsedCrowdEntry {
-  report: CrowdReport;
+  report: CrowdReportInput;
   reportedMs: number;
 }
 
-function parseValidReports(reports: CrowdReport[]): ParsedCrowdEntry[] {
+function parseValidReports(reports: readonly CrowdReportInput[]): ParsedCrowdEntry[] {
   const parsed: ParsedCrowdEntry[] = [];
   for (const report of reports) {
     const reportedMs = Date.parse(report.reportedAt);
@@ -58,7 +60,10 @@ function parseValidReports(reports: CrowdReport[]): ParsedCrowdEntry[] {
  * Layer 2: Historical reports matching current WIB `dayGroup` and `hour` (`>= 2` samples).
  * Layer 3: `"unknown"` fallback.
  */
-export function resolveCurrentCrowd(reports: CrowdReport[], now: Date): CrowdSummary {
+export function resolveCurrentCrowd(
+  reports: readonly CrowdReportInput[],
+  now: Date
+): CrowdSummary {
   const nowMs = now.getTime();
   if (!Number.isFinite(nowMs) || reports.length === 0) {
     return { level: "unknown", source: "none", sampleCount: 0 };
@@ -127,7 +132,7 @@ export function resolveCurrentCrowd(reports: CrowdReport[], now: Date): CrowdSum
  * Builds a 7x18 (`dayOfWeek` 0..6, `hour` 6..23 WIB) crowd heatmap and identifies
  * up to 3 quietest operational hours with the lowest non-null average across reports.
  */
-export function buildPlaceHeatmap(reports: CrowdReport[]): {
+export function buildPlaceHeatmap(reports: readonly CrowdReportInput[]): {
   cells: HeatmapCell[];
   quietestHours: number[];
 } {

@@ -2,29 +2,35 @@ import {
   MENU_CATEGORIES,
   PLACE_CATEGORIES,
   TEMBALANG_ZONES,
-  UNDIP_GATE_COORDS,
 } from "@/lib/domain/constants";
-import { resolveCurrentCrowd } from "@/lib/domain/crowd";
-import { calculateHaversineMeters } from "@/lib/domain/geo";
 import type {
   Coordinates,
-  CrowdReport,
   MenuItem,
   MockDatabaseState,
   MockUserRecord,
   Place,
-  PlaceFilterInput,
-  PlaceSortBy,
-  PriceEntry,
   Profile,
-  PublicMenuItem,
-  PublicPlaceSummary,
-  PublicPricePoint,
   PublicReview,
   Review,
 } from "@/lib/domain/types";
-import { computeRepresentativePrice, computeVfmScore } from "@/lib/domain/vfm";
 import type { UpdatePlacePatch } from "@/lib/repositories/interfaces";
+import {
+  computePlaceBundleFromRows,
+  toPublicReview as toSharedPublicReview,
+  type ComputedPublicPlaceBundle,
+  type PublicProjectionRows,
+  type PublicReviewRow,
+} from "@/lib/repositories/shared/projections";
+
+export {
+  buildPublicMenus,
+  comparePlaceSummaries,
+  computeCheapestMainPrice,
+  matchesPlaceFilters,
+  sortTimestampDesc,
+} from "@/lib/repositories/shared/projections";
+
+export type ComputedPlaceBundle = ComputedPublicPlaceBundle;
 
 let idCounter = 0;
 
@@ -92,28 +98,10 @@ export function requireAdminUser(db: MockDatabaseState): MockUserRecord {
   return user;
 }
 
-export function sortTimestampDesc<T>(
-  items: T[],
-  getTimestamp: (item: T) => string
-): T[] {
-  return items
-    .map((item, index) => ({
-      item,
-      index,
-      ms: Date.parse(getTimestamp(item)),
-    }))
-    .sort((a, b) => {
-      const aMs = Number.isFinite(a.ms) ? a.ms : Number.NEGATIVE_INFINITY;
-      const bMs = Number.isFinite(b.ms) ? b.ms : Number.NEGATIVE_INFINITY;
-      if (bMs !== aMs) {
-        return bMs - aMs;
-      }
-      return b.index - a.index;
-    })
-    .map((entry) => entry.item);
-}
-
-export function toPublicReview(review: Review, currentUserId: string | null): PublicReview {
+export function toPublicReviewRow(
+  review: Review,
+  currentUserId: string | null
+): PublicReviewRow {
   return {
     id: review.id,
     placeId: review.placeId,
@@ -123,78 +111,55 @@ export function toPublicReview(review: Review, currentUserId: string | null): Pu
     cleanlinessRating: review.cleanlinessRating,
     comment: review.comment,
     tags: [...review.tags],
+    status: review.status,
     createdAt: review.createdAt,
     updatedAt: review.updatedAt,
     isOwn: currentUserId !== null && review.userId === currentUserId,
   };
 }
 
-export function buildPublicMenus(
-  placeMenus: MenuItem[],
-  placePrices: PriceEntry[]
-): PublicMenuItem[] {
-  const activePricesByMenu = new Map<string, PriceEntry[]>();
-  for (const entry of placePrices) {
-    if (entry.status !== "active" || !Number.isFinite(entry.price)) {
-      continue;
-    }
-    const bucket = activePricesByMenu.get(entry.menuItemId);
-    if (bucket) {
-      bucket.push(entry);
-    } else {
-      activePricesByMenu.set(entry.menuItemId, [entry]);
-    }
-  }
+export function toPublicReview(review: Review, currentUserId: string | null): PublicReview {
+  return toSharedPublicReview(toPublicReviewRow(review, currentUserId));
+}
 
-  const menus: PublicMenuItem[] = [];
-  for (const menu of placeMenus) {
-    if (menu.status !== "active") {
-      continue;
-    }
-    const rawEntries = activePricesByMenu.get(menu.id);
-    if (!rawEntries || rawEntries.length === 0) {
-      continue;
-    }
-
-    const sortedNewest = sortTimestampDesc(rawEntries, (pe) => pe.createdAt);
-    const history: PublicPricePoint[] = sortedNewest.map((pe) => ({
+export function toMockPublicProjectionRows(db: MockDatabaseState): PublicProjectionRows {
+  return {
+    places: db.places.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      zone: p.zone,
+      address: p.address,
+      lat: p.lat,
+      lng: p.lng,
+      openingHours: p.openingHours,
+      status: p.status,
+      createdAt: p.createdAt,
+    })),
+    menuItems: db.menuItems.map((m) => ({
+      id: m.id,
+      placeId: m.placeId,
+      name: m.name,
+      category: m.category,
+      status: m.status,
+      createdAt: m.createdAt,
+    })),
+    priceEntries: db.priceEntries.map((pe) => ({
       id: pe.id,
+      menuItemId: pe.menuItemId,
+      placeId: pe.placeId,
       price: pe.price,
+      status: pe.status,
       createdAt: pe.createdAt,
-    }));
-
-    menus.push({
-      id: menu.id,
-      placeId: menu.placeId,
-      name: menu.name,
-      category: menu.category,
-      latestPrice: history[0].price,
-      latestUpdatedAt: history[0].createdAt,
-      history,
-    });
-  }
-
-  return menus;
-}
-
-export function computeCheapestMainPrice(menus: PublicMenuItem[]): number | null {
-  let cheapest: number | null = null;
-  for (const menu of menus) {
-    if (menu.category !== "main" && menu.category !== "package") {
-      continue;
-    }
-    if (cheapest === null || menu.latestPrice < cheapest) {
-      cheapest = menu.latestPrice;
-    }
-  }
-  return cheapest;
-}
-
-export interface ComputedPlaceBundle {
-  summary: PublicPlaceSummary;
-  publicMenus: PublicMenuItem[];
-  activeReviews: Review[];
-  crowdReports: CrowdReport[];
+    })),
+    reviews: db.reviews.map((r) => toPublicReviewRow(r, db.currentUserId)),
+    crowdReports: db.crowdReports.map((c) => ({
+      id: c.id,
+      placeId: c.placeId,
+      level: c.level,
+      reportedAt: c.reportedAt,
+    })),
+  };
 }
 
 export function computePlaceBundle(
@@ -203,185 +168,12 @@ export function computePlaceBundle(
   userCoords: Coordinates | null | undefined,
   now: Date
 ): ComputedPlaceBundle {
-  const placeMenus = db.menuItems.filter((m) => m.placeId === place.id);
-  const placePrices = db.priceEntries.filter((pe) => pe.placeId === place.id);
-  const activeReviews = db.reviews.filter(
-    (r) => r.placeId === place.id && r.status === "active"
+  return computePlaceBundleFromRows(
+    place,
+    toMockPublicProjectionRows(db),
+    userCoords,
+    now
   );
-  const crowdReports = db.crowdReports.filter((c) => c.placeId === place.id);
-
-  const publicMenus = buildPublicMenus(placeMenus, placePrices);
-  const cheapestMainPrice = computeCheapestMainPrice(publicMenus);
-  const representativePrice = computeRepresentativePrice(placeMenus, placePrices);
-  const vfm = computeVfmScore(activeReviews, representativePrice);
-  const currentCrowd = resolveCurrentCrowd(crowdReports, now);
-  const distanceMeters = calculateHaversineMeters(
-    { lat: place.lat, lng: place.lng },
-    userCoords ?? UNDIP_GATE_COORDS
-  );
-
-  return {
-    summary: {
-      id: place.id,
-      name: place.name,
-      category: place.category,
-      zone: place.zone,
-      address: place.address,
-      lat: place.lat,
-      lng: place.lng,
-      openingHours: place.openingHours,
-      status: place.status,
-      distanceMeters,
-      vfmScore: vfm.vfmScore,
-      reviewCount: vfm.reviewCount,
-      avgPortion: vfm.avgPortion,
-      avgTaste: vfm.avgTaste,
-      avgCleanliness: vfm.avgCleanliness,
-      cheapestMainPrice,
-      representativePrice,
-      currentCrowd,
-    },
-    publicMenus,
-    activeReviews,
-    crowdReports,
-  };
-}
-
-export function matchesPlaceFilters(
-  bundle: ComputedPlaceBundle,
-  filters: PlaceFilterInput
-): boolean {
-  const { summary, publicMenus } = bundle;
-
-  if (filters.search && filters.search.trim().length > 0) {
-    const query = filters.search.trim().toLowerCase();
-    const matchesPlace =
-      summary.name.toLowerCase().includes(query) ||
-      summary.zone.toLowerCase().includes(query) ||
-      summary.category.toLowerCase().includes(query) ||
-      summary.address.toLowerCase().includes(query);
-    const matchesMenu = publicMenus.some((menu) => menu.name.toLowerCase().includes(query));
-    if (!matchesPlace && !matchesMenu) {
-      return false;
-    }
-  }
-
-  if (filters.maxBudget != null && Number.isFinite(filters.maxBudget)) {
-    if (summary.cheapestMainPrice === null || summary.cheapestMainPrice > filters.maxBudget) {
-      return false;
-    }
-  }
-
-  if (filters.maxDistanceMeters != null && Number.isFinite(filters.maxDistanceMeters)) {
-    if (summary.distanceMeters > filters.maxDistanceMeters) {
-      return false;
-    }
-  }
-
-  if (filters.zone != null && summary.zone !== filters.zone) {
-    return false;
-  }
-
-  if (filters.category != null && summary.category !== filters.category) {
-    return false;
-  }
-
-  if (filters.minPortionRating != null && Number.isFinite(filters.minPortionRating)) {
-    if (summary.avgPortion === null || summary.avgPortion < filters.minPortionRating) {
-      return false;
-    }
-  }
-
-  if (filters.minRating != null && Number.isFinite(filters.minRating)) {
-    if (
-      summary.avgPortion === null ||
-      summary.avgTaste === null ||
-      summary.avgCleanliness === null
-    ) {
-      return false;
-    }
-    const overall = (summary.avgPortion + summary.avgTaste + summary.avgCleanliness) / 3;
-    if (overall < filters.minRating) {
-      return false;
-    }
-  }
-
-  if (filters.quietNow === true && summary.currentCrowd.level !== "sepi") {
-    return false;
-  }
-
-  return true;
-}
-
-function getEffectivePrice(summary: PublicPlaceSummary): number {
-  return summary.cheapestMainPrice ?? summary.representativePrice ?? Number.POSITIVE_INFINITY;
-}
-
-function compareBySortMode(a: PublicPlaceSummary, b: PublicPlaceSummary, sortBy: PlaceSortBy): number {
-  if (sortBy === "cheapest") {
-    const priceDiff = getEffectivePrice(a) - getEffectivePrice(b);
-    if (priceDiff !== 0) {
-      return priceDiff;
-    }
-    const vfmDiff = (b.vfmScore ?? -1) - (a.vfmScore ?? -1);
-    if (vfmDiff !== 0) {
-      return vfmDiff;
-    }
-    return a.distanceMeters - b.distanceMeters || a.name.localeCompare(b.name);
-  }
-
-  if (sortBy === "nearest") {
-    const distDiff = a.distanceMeters - b.distanceMeters;
-    if (distDiff !== 0) {
-      return distDiff;
-    }
-    const vfmDiff = (b.vfmScore ?? -1) - (a.vfmScore ?? -1);
-    return vfmDiff !== 0 ? vfmDiff : a.name.localeCompare(b.name);
-  }
-
-  if (sortBy === "portion") {
-    const aPortion = a.avgPortion ?? -1;
-    const bPortion = b.avgPortion ?? -1;
-    if (bPortion !== aPortion) {
-      return bPortion - aPortion;
-    }
-    const vfmDiff = (b.vfmScore ?? -1) - (a.vfmScore ?? -1);
-    if (vfmDiff !== 0) {
-      return vfmDiff;
-    }
-    return a.distanceMeters - b.distanceMeters || a.name.localeCompare(b.name);
-  }
-
-  // Default "vfm": scored places descending first, null scores last
-  const aHasVfm = a.vfmScore !== null ? 0 : 1;
-  const bHasVfm = b.vfmScore !== null ? 0 : 1;
-  if (aHasVfm !== bHasVfm) {
-    return aHasVfm - bHasVfm;
-  }
-  const vfmDiff = (b.vfmScore ?? -1) - (a.vfmScore ?? -1);
-  if (vfmDiff !== 0) {
-    return vfmDiff;
-  }
-  const priceDiff = getEffectivePrice(a) - getEffectivePrice(b);
-  if (priceDiff !== 0) {
-    return priceDiff;
-  }
-  return a.distanceMeters - b.distanceMeters || a.name.localeCompare(b.name);
-}
-
-export function comparePlaceSummaries(
-  a: PublicPlaceSummary,
-  b: PublicPlaceSummary,
-  filters: PlaceFilterInput
-): number {
-  if (filters.quietNow === true) {
-    const aLive = a.currentCrowd.source === "live" ? 0 : 1;
-    const bLive = b.currentCrowd.source === "live" ? 0 : 1;
-    if (aLive !== bLive) {
-      return aLive - bLive;
-    }
-  }
-  return compareBySortMode(a, b, filters.sortBy ?? "vfm");
 }
 
 export function validateCoordinates(lat: number, lng: number): void {
