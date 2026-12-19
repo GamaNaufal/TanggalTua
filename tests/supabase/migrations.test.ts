@@ -89,7 +89,7 @@ describe("0002_rls_and_views.sql", () => {
     const rawSql = fs.readFileSync(rlsViewsPath, "utf8");
     const sql = stripSqlComments(rawSql);
 
-    for (const table of [
+    const allTables = [
       "profiles",
       "places",
       "menu_items",
@@ -97,19 +97,57 @@ describe("0002_rls_and_views.sql", () => {
       "reviews",
       "crowd_reports",
       "moderation_reports",
-    ]) {
+    ];
+
+    for (const table of allTables) {
       expect(sql).toMatch(
         new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, "i")
       );
+    }
+
+    const revokeTablesMatch = sql.match(
+      /REVOKE ALL ON TABLE([\s\S]*?)FROM PUBLIC,\s*anon,\s*authenticated/i
+    );
+    expect(revokeTablesMatch).not.toBeNull();
+    for (const table of allTables) {
+      expect(revokeTablesMatch![1]).toMatch(new RegExp(`public\\.${table}\\b`, "i"));
+    }
+
+    const ownOrAdminCols: Record<string, string> = {
+      profiles: "id",
+      places: "created_by",
+      menu_items: "created_by",
+      price_entries: "user_id",
+      reviews: "user_id",
+      crowd_reports: "user_id",
+    };
+    for (const [table, ownerCol] of Object.entries(ownOrAdminCols)) {
       expect(sql).toMatch(
-        new RegExp(`CREATE POLICY\\s+"?${table}_select_own_or_admin"?\\s+ON\\s+public\\.${table}\\s+FOR SELECT\\s+TO authenticated`, "i")
+        new RegExp(
+          `CREATE POLICY\\s+"?${table}_select_own_or_admin"?\\s+ON\\s+public\\.${table}\\s+FOR SELECT\\s+TO authenticated\\s+USING\\s*\\(\\s*auth\\.uid\\(\\)\\s*=\\s*${ownerCol}\\s+OR\\s+public\\.is_admin\\(\\)\\s*\\)`,
+          "i"
+        )
       );
     }
 
-    expect(sql).toMatch(/CREATE OR REPLACE FUNCTION public\.is_admin\(\)/i);
+    // moderation_reports restricts SELECT to admins only so resolved_by (admin UUID) never leaks to reporters
+    expect(sql).toMatch(
+      /CREATE POLICY\s+"?moderation_reports_select_admin"?\s+ON\s+public\.moderation_reports\s+FOR SELECT\s+TO authenticated\s+USING\s*\(\s*public\.is_admin\(\)\s*\)/i
+    );
+    expect(sql).not.toMatch(/ON\s+public\.moderation_reports[\s\S]*?USING[^;]*reporter_id/i);
+
+    const isAdminMatch = sql.match(
+      /CREATE OR REPLACE FUNCTION public\.is_admin\(\)[\s\S]*?AS \$\$([\s\S]*?)\$\$;/i
+    );
+    expect(isAdminMatch).not.toBeNull();
     expect(sql).toMatch(/SECURITY DEFINER/i);
     expect(sql).toMatch(/SET search_path\s*=\s*public\s*,\s*auth/i);
-    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.is_admin\(\) FROM PUBLIC/i);
+    expect(isAdminMatch![1]).toMatch(/role\s*=\s*'admin'/i);
+    expect(isAdminMatch![1]).toMatch(/is_banned\s*=\s*false/i);
+
+    expect(sql).toMatch(
+      /REVOKE ALL ON FUNCTION public\.is_admin\(\) FROM PUBLIC,\s*anon,\s*authenticated/i
+    );
     expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.is_admin\(\) TO authenticated/i);
 
     expect(sql).not.toMatch(/CREATE POLICY[^;]*\bTO\s+anon\b/i);
@@ -125,7 +163,7 @@ describe("0002_rls_and_views.sql", () => {
     expect(parenDepth).toBe(0);
   });
 
-  test("exposes all 5 PII-free definer-owned public views granted to anon and authenticated", () => {
+  test("exposes all 5 PII-free definer-owned public views with explicit REVOKE ALL and active status filters", () => {
     const rawSql = fs.readFileSync(rlsViewsPath, "utf8");
     const sql = stripSqlComments(rawSql);
 
@@ -144,20 +182,54 @@ describe("0002_rls_and_views.sql", () => {
           "i"
         )
       );
+      expect(sql).toMatch(
+        new RegExp(
+          `REVOKE ALL ON public\\.${view} FROM PUBLIC,\\s*anon,\\s*authenticated`,
+          "i"
+        )
+      );
       expect(sql).toContain(`GRANT SELECT ON public.${view} TO anon, authenticated`);
     }
 
-    expect(sql).toContain("'Mahasiswa Undip'::text AS author_label");
-    expect(sql).toContain("(r.user_id = auth.uid()) AS is_own");
+    const viewBlocks = new Map<string, { selectClause: string; fullBody: string }>();
+    const viewRegex =
+      /CREATE OR REPLACE VIEW public\.(public_\w+_view)\s+WITH\s*\(\s*security_invoker\s*=\s*false\s*\)\s+AS\s+(SELECT([\s\S]*?)\bFROM\b[\s\S]*?);/gi;
+    for (const match of sql.matchAll(viewRegex)) {
+      viewBlocks.set(match[1], { selectClause: match[3], fullBody: match[2] });
+    }
+    expect([...viewBlocks.keys()]).toEqual(expectedViews);
 
-    // Verify no view SELECT clause exposes raw PII columns (user_id, created_by, email, reporter_id, is_banned, role)
-    const viewMatches = [...sql.matchAll(/CREATE OR REPLACE VIEW public\.(public_\w+_view)[\s\S]*?AS\s+SELECT([\s\S]*?)\bFROM\b/gi)];
-    expect(viewMatches).toHaveLength(expectedViews.length);
-    for (const match of viewMatches) {
-      const selectClause = match[2];
-      // Strip the intentional `(r.user_id = auth.uid()) AS is_own` boolean expression before checking for raw PII identifiers
-      const sanitizedSelect = selectClause.replace(/\(r\.user_id\s*=\s*auth\.uid\(\)\)\s*AS\s*is_own/gi, "is_own");
-      expect(sanitizedSelect).not.toMatch(/\b(user_id|created_by|email|reporter_id|is_banned|role)\b/i);
+    // Every view filters active place status, and entity-level status where applicable
+    expect(viewBlocks.get("public_places_view")!.fullBody).toMatch(/p\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_menu_items_view")!.fullBody).toMatch(/m\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_menu_items_view")!.fullBody).toMatch(/p\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_price_entries_view")!.fullBody).toMatch(/pe\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_price_entries_view")!.fullBody).toMatch(/m\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_price_entries_view")!.fullBody).toMatch(/p\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_reviews_view")!.fullBody).toMatch(/r\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_reviews_view")!.fullBody).toMatch(/p\.status\s*=\s*'active'/i);
+    expect(viewBlocks.get("public_crowd_reports_view")!.fullBody).toMatch(/p\.status\s*=\s*'active'/i);
+
+    // Both public_price_entries_view and public_reviews_view expose fixed author_label
+    expect(viewBlocks.get("public_price_entries_view")!.selectClause).toContain(
+      "'Mahasiswa Undip'::text AS author_label"
+    );
+    expect(viewBlocks.get("public_reviews_view")!.selectClause).toContain(
+      "'Mahasiswa Undip'::text AS author_label"
+    );
+    expect(viewBlocks.get("public_reviews_view")!.selectClause).toContain(
+      "(r.user_id = auth.uid()) AS is_own"
+    );
+
+    // Verify no view SELECT clause exposes raw PII columns
+    for (const [, { selectClause }] of viewBlocks) {
+      const sanitizedSelect = selectClause.replace(
+        /\(r\.user_id\s*=\s*auth\.uid\(\)\)\s*AS\s*is_own/gi,
+        "is_own"
+      );
+      expect(sanitizedSelect).not.toMatch(
+        /\b(user_id|created_by|email|reporter_id|resolved_by|is_banned|role)\b/i
+      );
     }
   });
 });

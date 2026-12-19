@@ -27,7 +27,7 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 -- 3. Lock down raw table privileges:
@@ -96,15 +96,20 @@ CREATE POLICY "crowd_reports_select_own_or_admin"
   TO authenticated
   USING (auth.uid() = user_id OR public.is_admin());
 
+-- Admin-only SELECT on moderation_reports: prevents non-admin reporters from reading resolved_by (admin UUID)
 DROP POLICY IF EXISTS "moderation_reports_select_own_or_admin" ON public.moderation_reports;
-CREATE POLICY "moderation_reports_select_own_or_admin"
+DROP POLICY IF EXISTS "moderation_reports_select_admin" ON public.moderation_reports;
+CREATE POLICY "moderation_reports_select_admin"
   ON public.moderation_reports
   FOR SELECT
   TO authenticated
-  USING (auth.uid() = reporter_id OR public.is_admin());
+  USING (public.is_admin());
 
 -- 5. Definer-owned PII-free public views (security_invoker = false)
---    Never project user_id, created_by, email, reporter_id, is_banned, or role.
+--    Intentional security_invoker = false (Supabase Security Advisor 0010_security_definer_view):
+--    these views act as the definer-owned PII-stripping boundary so anon/authenticated
+--    can read active non-PII columns without gaining SELECT on raw PII tables.
+--    Never project user_id, created_by, email, reporter_id, resolved_by, is_banned, or role.
 CREATE OR REPLACE VIEW public.public_places_view
 WITH (security_invoker = false) AS
 SELECT
@@ -182,11 +187,11 @@ FROM public.crowd_reports cr
 JOIN public.places p ON p.id = cr.place_id
 WHERE p.status = 'active';
 
-REVOKE ALL ON public.public_places_view FROM PUBLIC;
-REVOKE ALL ON public.public_menu_items_view FROM PUBLIC;
-REVOKE ALL ON public.public_price_entries_view FROM PUBLIC;
-REVOKE ALL ON public.public_reviews_view FROM PUBLIC;
-REVOKE ALL ON public.public_crowd_reports_view FROM PUBLIC;
+REVOKE ALL ON public.public_places_view FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.public_menu_items_view FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.public_price_entries_view FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.public_reviews_view FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.public_crowd_reports_view FROM PUBLIC, anon, authenticated;
 
 GRANT SELECT ON public.public_places_view TO anon, authenticated;
 GRANT SELECT ON public.public_menu_items_view TO anon, authenticated;
