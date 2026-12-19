@@ -459,3 +459,70 @@ describe("0003_rpc_functions.sql", () => {
     expect(parenDepth).toBe(0);
   });
 });
+
+describe("0004_seed_tembalang.sql", () => {
+  const seedSqlPath = path.resolve("supabase/migrations/0004_seed_tembalang.sql");
+
+  test("idempotently pre-seeds 32 active places and 103 active base menu items with deterministic UUIDv5 and zero fake activity", () => {
+    const rawSql = fs.readFileSync(seedSqlPath, "utf8");
+    const sql = stripSqlComments(rawSql);
+
+    expect(sql).toMatch(/\bBEGIN\s*;/i);
+    expect(sql).toMatch(/\bCOMMIT\s*;/i);
+
+    const placeInsertRegex =
+      /INSERT INTO public\.places\s*\([^)]+\)\s*VALUES\s*\(\s*'([0-9a-f-]+)'[\s\S]*?\)\s*ON CONFLICT\s*\(\s*id\s*\)\s*DO NOTHING\s*;/gi;
+    const menuInsertRegex =
+      /INSERT INTO public\.menu_items\s*\([^)]+\)\s*VALUES\s*\(\s*'([0-9a-f-]+)'\s*,\s*'([0-9a-f-]+)'[\s\S]*?\)\s*ON CONFLICT\s*\(\s*id\s*\)\s*DO NOTHING\s*;/gi;
+
+    const placeMatches = [...sql.matchAll(placeInsertRegex)];
+    const menuMatches = [...sql.matchAll(menuInsertRegex)];
+
+    expect(placeMatches).toHaveLength(32);
+    expect(menuMatches).toHaveLength(103);
+
+    const uuidV5Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    const placeIds = new Set<string>();
+    for (const match of placeMatches) {
+      expect(match[1]).toMatch(uuidV5Regex);
+      placeIds.add(match[1].toLowerCase());
+      expect(match[0]).toMatch(/'active'/);
+      expect(match[0]).toMatch(/\btrue\b/i);
+      expect(match[0]).toMatch(/\bNULL\b/i);
+    }
+    expect(placeIds.size).toBe(32);
+
+    const menuIds = new Set<string>();
+    for (const match of menuMatches) {
+      const menuId = match[1].toLowerCase();
+      const placeId = match[2].toLowerCase();
+      expect(menuId).toMatch(uuidV5Regex);
+      expect(placeId).toMatch(uuidV5Regex);
+      expect(placeIds.has(placeId)).toBe(true);
+      menuIds.add(menuId);
+      expect(match[0]).toMatch(/'active'/);
+      expect(match[0]).toMatch(/\btrue\b/i);
+      expect(match[0]).toMatch(/\bNULL\b/i);
+    }
+    expect(menuIds.size).toBe(103);
+
+    // Every INSERT in the file must be places or menu_items with ON CONFLICT (id) DO NOTHING
+    const allInserts = sql.match(/INSERT INTO\s+[\w.]+/gi) ?? [];
+    expect(allInserts).toHaveLength(32 + 103);
+    expect(sql).not.toMatch(
+      /INSERT INTO\s+(?:public\.)?(price_entries|reviews|crowd_reports|moderation_reports|profiles)\b/i
+    );
+    expect(sql).not.toMatch(/'(?:pending|rejected|closed|merged|flagged)'/i);
+    expect(sql).not.toContain("Nasi Gudeg Krecek Telur");
+    expect(sql).toMatch(/ON CONFLICT\s*\(\s*id\s*\)\s*DO NOTHING\s*;/i);
+
+    let parenDepth = 0;
+    for (const ch of sql) {
+      if (ch === "(") parenDepth += 1;
+      if (ch === ")") parenDepth -= 1;
+      expect(parenDepth).toBeGreaterThanOrEqual(0);
+    }
+    expect(parenDepth).toBe(0);
+  });
+});
