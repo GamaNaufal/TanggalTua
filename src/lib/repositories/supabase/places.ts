@@ -57,6 +57,9 @@ export function createSupabasePlaceRepository(
         .maybeSingle();
 
       if (placeError) {
+        if ((placeError as { code?: string }).code === "22P02") {
+          return null;
+        }
         throw toIndonesianError(
           placeError,
           "Gagal memuat detail tempat makan.",

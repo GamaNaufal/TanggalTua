@@ -79,16 +79,19 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   useEffect(() => {
     let active = true;
+    let subscribeFailed = false;
 
     async function syncFromRepository() {
       try {
         const session = await repositories.auth.getSession();
         if (active) {
           setUser(session);
-          setError(null);
+          if (!subscribeFailed) {
+            setError(null);
+          }
         }
       } catch (err) {
-        if (active) {
+        if (active && !subscribeFailed) {
           setError(
             err instanceof Error ? err.message : "Gagal memuat sesi pengguna."
           );
@@ -102,13 +105,26 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
     void syncFromRepository();
 
-    const unsubscribe = repositories.auth.subscribe(() => {
-      void syncFromRepository();
-    });
+    let unsubscribe: (() => void) | undefined;
+    try {
+      unsubscribe = repositories.auth.subscribe(() => {
+        void syncFromRepository();
+      });
+    } catch (err) {
+      subscribeFailed = true;
+      const message =
+        err instanceof Error ? err.message : "Gagal memantau sesi pengguna.";
+      queueMicrotask(() => {
+        if (active) {
+          setError(message);
+          setLoading(false);
+        }
+      });
+    }
 
     return () => {
       active = false;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 

@@ -263,6 +263,28 @@ describe("Supabase core repository adapters", () => {
     expect(log[0].table).toBe("public_places_view");
   });
 
+  test("getPlaceDetail returns null when public_places_view returns Postgres 22P02 invalid UUID error", async () => {
+    const client = {
+      from: vi.fn((table: string) =>
+        createFakeQueryBuilder(
+          table,
+          () => ({
+            data: null,
+            error: {
+              code: "22P02",
+              message: "invalid input syntax for type uuid",
+            },
+          }),
+          [],
+        ),
+      ),
+    } as unknown as SupabaseClient;
+
+    const placeRepo = createSupabasePlaceRepository(() => client);
+    const detail = await placeRepo.getPlaceDetail("not-a-uuid");
+    expect(detail).toBeNull();
+  });
+
   test("fetchAllViewRows paginates past PostgREST 1000-row limit with deterministic id ordering", async () => {
     const totalRows = 1205;
     const allRows = Array.from({ length: totalRows }, (_, idx) => ({
@@ -442,6 +464,21 @@ describe("Supabase core repository adapters", () => {
       p_menu_name: "Es Jeruk",
       p_menu_category: "drink",
       p_price: 5000,
+    });
+
+    await priceRepo.submitPrice({
+      placeId: "place-1",
+      menuItemId: "",
+      menuName: "Es Teh",
+      menuCategory: "drink",
+      price: 4000,
+    });
+    expect(rpcMock).toHaveBeenCalledWith("rpc_submit_price", {
+      p_place_id: "place-1",
+      p_menu_item_id: null,
+      p_menu_name: "Es Teh",
+      p_menu_category: "drink",
+      p_price: 4000,
     });
 
     const review = await reviewRepo.upsertReview({

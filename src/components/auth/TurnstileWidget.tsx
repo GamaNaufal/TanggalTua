@@ -90,6 +90,8 @@ export function TurnstileWidget({
     }
 
     function handleError() {
+      scriptElement?.remove();
+      scriptElement = null;
       if (!disposed) {
         setLoadError(true);
         onTokenChangeRef.current(null);

@@ -70,4 +70,18 @@ describe("env config & backend mode selector", () => {
       })
     ).toThrow(/NEXT_PUBLIC_SUPABASE_URL/);
   });
+
+  test("rejects unrecognized NEXT_PUBLIC_DATA_BACKEND values with and without Supabase config", () => {
+    expect(() =>
+      getDataBackendMode({ NEXT_PUBLIC_DATA_BACKEND: "supabse" })
+    ).toThrow(/mock.*supabase/i);
+
+    expect(() =>
+      getDataBackendMode({
+        NEXT_PUBLIC_DATA_BACKEND: "supabse",
+        NEXT_PUBLIC_SUPABASE_URL: "https://demo.supabase.co",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key-123",
+      })
+    ).toThrow(/mock.*supabase/i);
+  });
 });

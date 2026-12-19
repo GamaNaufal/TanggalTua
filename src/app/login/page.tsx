@@ -356,10 +356,8 @@ function LoginFormClient() {
 
           {mode === "signup" ? (
             <p className="text-xs text-ink-muted leading-relaxed rounded-lg bg-surface-muted border border-border px-3 py-2.5">
-              {isMockMode
-                ? "Akun baru langsung aktif tanpa tautan konfirmasi email. "
-                : ""}
-              Di tampilan publik, kontribusi Anda ditampilkan anonim sebagai{" "}
+              Akun baru langsung aktif tanpa tautan konfirmasi email. Di
+              tampilan publik, kontribusi Anda ditampilkan anonim sebagai{" "}
               <strong className="font-semibold text-ink">Mahasiswa Undip</strong>.
             </p>
           ) : null}

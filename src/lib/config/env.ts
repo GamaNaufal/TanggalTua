@@ -48,6 +48,11 @@ export function getDataBackendMode(
   env: PublicEnvRecord = readDefaultPublicEnv(),
 ): DataBackendMode {
   const mode = readTrimmed(env, "NEXT_PUBLIC_DATA_BACKEND");
+  if (mode !== null && mode !== "mock" && mode !== "supabase") {
+    throw new Error(
+      `Nilai NEXT_PUBLIC_DATA_BACKEND "${mode}" tidak dikenali. Gunakan "mock" atau "supabase".`,
+    );
+  }
   if (mode === "mock") {
     return "mock";
   }

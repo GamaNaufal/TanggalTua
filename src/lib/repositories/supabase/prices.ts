@@ -30,7 +30,7 @@ export function createSupabasePriceRepository(
       const client = getClient();
       const { data, error } = await client.rpc("rpc_submit_price", {
         p_place_id: input.placeId,
-        p_menu_item_id: input.menuItemId ?? null,
+        p_menu_item_id: input.menuItemId?.trim() || null,
         p_menu_name: input.menuName ?? null,
         p_menu_category: input.menuCategory ?? "main",
         p_price: input.price,

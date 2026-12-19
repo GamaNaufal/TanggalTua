@@ -105,7 +105,8 @@ WHERE id = (
   SELECT id
   FROM auth.users
   WHERE email = 'admin@contoh.com'
-);
+)
+RETURNING id, role;
 ```
 
 3. Verifikasi hasilnya mengembalikan 1 baris dengan `role = 'admin'`, lalu keluar dan masuk ulang di aplikasi agar role admin terbaca pada sesi aktif.

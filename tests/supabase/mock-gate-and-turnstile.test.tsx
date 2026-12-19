@@ -415,4 +415,130 @@ describe("Task 2: Mock backend gating and Cloudflare Turnstile widget", () => {
     expect(screen.getByRole("button", { name: /Pakai Akun Mahasiswa/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Reset Data Simulasi/i })).toBeInTheDocument();
   });
+
+  test("AuthProvider catches synchronous repositories.auth.subscribe errors without crashing", async () => {
+    stubSupabaseEnv();
+    vi.resetModules();
+
+    repoMocks.subscribe.mockImplementationOnce(() => {
+      throw new Error("Koneksi langganan sesi gagal.");
+    });
+
+    const { AuthProvider, useAuth } = await import("@/components/auth/AuthContext");
+
+    function AuthStateProbe() {
+      const { loading, error } = useAuth();
+      return (
+        <div>
+          <span data-testid="auth-loading">{String(loading)}</span>
+          <span data-testid="auth-error">{error ?? ""}</span>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <AuthStateProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("auth-loading")).toHaveTextContent("false")
+    );
+    expect(screen.getByTestId("auth-error")).toHaveTextContent(
+      "Koneksi langganan sesi gagal."
+    );
+  });
+
+  test("TurnstileWidget clears token on error-callback and removes failed script so remount retries cleanly", async () => {
+    stubSupabaseEnv("0x4TESTKEY");
+    vi.resetModules();
+
+    const { TurnstileWidget } = await import("@/components/auth/TurnstileWidget");
+    const onTokenChange = vi.fn();
+
+    const firstMount = render(
+      <TurnstileWidget
+        siteKey="0x4TESTKEY"
+        onTokenChange={onTokenChange}
+        resetSignal={0}
+      />
+    );
+
+    const firstScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${TURNSTILE_SCRIPT_SRC}"]`
+    );
+    expect(firstScript).not.toBeNull();
+
+    // Script load error must remove the failed script element and clear any token
+    act(() => {
+      firstScript!.dispatchEvent(new Event("error"));
+    });
+
+    expect(
+      document.querySelectorAll(`script[src="${TURNSTILE_SCRIPT_SRC}"]`)
+    ).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(/gagal dimuat/i);
+    expect(onTokenChange).toHaveBeenLastCalledWith(null);
+
+    firstMount.unmount();
+
+    // Remounting injects a fresh script element that succeeds on load
+    onTokenChange.mockClear();
+    const secondMount = render(
+      <TurnstileWidget
+        siteKey="0x4TESTKEY"
+        onTokenChange={onTokenChange}
+        resetSignal={0}
+      />
+    );
+
+    const retryScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${TURNSTILE_SCRIPT_SRC}"]`
+    );
+    expect(retryScript).not.toBeNull();
+    expect(retryScript).not.toBe(firstScript);
+
+    const turnstileMock = installTurnstileMock();
+    act(() => {
+      retryScript!.dispatchEvent(new Event("load"));
+    });
+
+    expect(turnstileMock.render).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // error-callback clears an already-resolved token
+    act(() => {
+      turnstileMock.getOptions()?.callback("token-before-error");
+    });
+    expect(onTokenChange).toHaveBeenLastCalledWith("token-before-error");
+
+    act(() => {
+      turnstileMock.getOptions()?.["error-callback"]();
+    });
+    expect(onTokenChange).toHaveBeenLastCalledWith(null);
+
+    secondMount.unmount();
+  });
+
+  test("shows instant-signup copy on /login Daftar tab in supabase mode", async () => {
+    stubSupabaseEnv();
+    vi.resetModules();
+
+    const { AuthProvider } = await import("@/components/auth/AuthContext");
+    const { default: LoginPage } = await import("@/app/login/page");
+
+    const user = userEvent.setup();
+    render(
+      <AuthProvider>
+        <LoginPage />
+      </AuthProvider>
+    );
+
+    await user.click(screen.getByRole("tab", { name: /Daftar/i }));
+
+    expect(
+      screen.getByText(/Akun baru langsung aktif tanpa tautan konfirmasi email\./i)
+    ).toBeInTheDocument();
+  });
 });
