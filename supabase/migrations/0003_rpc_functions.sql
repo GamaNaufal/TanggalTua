@@ -1433,6 +1433,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  IF v_source.status <> 'active' THEN
+    RAISE EXCEPTION 'Menu sumber harus berstatus aktif.'
+      USING ERRCODE = 'P0001';
+  END IF;
+
   IF v_target.status <> 'active' THEN
     RAISE EXCEPTION 'Menu tujuan harus berstatus aktif.'
       USING ERRCODE = 'P0001';

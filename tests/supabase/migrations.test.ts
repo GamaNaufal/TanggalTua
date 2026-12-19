@@ -339,7 +339,7 @@ describe("0003_rpc_functions.sql", () => {
     }
 
     // No anon or PUBLIC EXECUTE grants anywhere in 0003
-    expect(sql).not.toMatch(/GRANT\s+EXECUTE[\s\S]*?\bTO\s+(anon|PUBLIC)\b/i);
+    expect(sql).not.toMatch(/GRANT\s+EXECUTE[^;]*?\bTO\s+(anon|PUBLIC)\b/i);
 
     // No dynamic SQL EXECUTE statements inside function bodies
     for (const [, fn] of parsedFns) {
@@ -427,6 +427,8 @@ describe("0003_rpc_functions.sql", () => {
     const mergeMenu = parsedFns.get("rpc_admin_merge_menu_item")!.body;
     expect(mergeMenu).toMatch(/p_source_id\s*=\s*p_target_id|p_source_id\s*<>\s*p_target_id/i);
     expect(mergeMenu).toMatch(/place_id/i);
+    expect(mergeMenu).toMatch(/v_source\.status\s*<>\s*'active'/i);
+    expect(mergeMenu).toMatch(/v_target\.status\s*<>\s*'active'/i);
     expect(mergeMenu).toContain("'merged'");
     expect(mergeMenu).toContain("merged_into_id");
     expect(mergeMenu).toMatch(/UPDATE public\.price_entries\s+SET menu_item_id\s*=\s*p_target_id/i);
