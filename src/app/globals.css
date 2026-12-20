@@ -256,21 +256,6 @@
   }
 }
 
-@keyframes tt-nav-progress {
-  0% {
-    transform: scaleX(0.15);
-    opacity: 1;
-  }
-  70% {
-    transform: scaleX(0.88);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleX(1);
-    opacity: 0;
-  }
-}
-
 @keyframes tt-skeleton-shimmer {
   0% {
     opacity: 0.55;
@@ -284,7 +269,15 @@
 }
 
 .tt-page-enter {
-  animation: tt-fade-up 340ms var(--ease-smooth) both;
+  animation: tt-fade-up 260ms var(--ease-smooth) both;
+}
+
+.tt-sliding-pill {
+  transition:
+    transform 360ms var(--ease-smooth),
+    width 360ms var(--ease-smooth),
+    opacity 180ms ease;
+  will-change: transform, width;
 }
 
 .tt-fade-up {
@@ -299,11 +292,6 @@
 .tt-splash-bar {
   transform-origin: left center;
   animation: tt-splash-progress 760ms var(--ease-smooth) forwards;
-}
-
-.tt-nav-bar {
-  transform-origin: left center;
-  animation: tt-nav-progress 420ms var(--ease-smooth) forwards;
 }
 
 .tt-skeleton {
@@ -333,6 +321,10 @@
   .tt-reveal {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+
+  .tt-sliding-pill {
     transition: none;
   }
 

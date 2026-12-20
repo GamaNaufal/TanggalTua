@@ -1,7 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import AppLoading from "@/app/loading";
-import { NavigationProgressBar } from "@/components/ui/NavigationProgressBar";
+import { AppShell } from "@/components/shell/AppShell";
 import { PageSplash } from "@/components/ui/PageSplash";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 
@@ -11,7 +12,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => currentPathname,
 }));
 
-describe("Smooth motion & realistic loading screens", () => {
+describe("Smooth motion, sliding dark nav pill, & loading screens", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     currentPathname = "/";
@@ -23,11 +24,11 @@ describe("Smooth motion & realistic loading screens", () => {
     vi.restoreAllMocks();
   });
 
-  test("AppLoading renders an accessible status skeleton matching TanggalTua layout", () => {
+  test("AppLoading renders a calm subtle loading pill without flashing a dark hero block", () => {
     render(<AppLoading />);
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent(/TanggalTua/i);
     expect(status).toHaveTextContent(/Memuat halaman/i);
+    expect(status.className).toContain("bg-surface-muted");
   });
 
   test("PageSplash shows once per session, stays non-blocking, and exits smoothly", () => {
@@ -55,18 +56,30 @@ describe("Smooth motion & realistic loading screens", () => {
     expect(screen.queryByTestId("page-splash")).not.toBeInTheDocument();
   });
 
-  test("NavigationProgressBar triggers on route change", () => {
-    const { rerender } = render(<NavigationProgressBar />);
-    expect(
-      screen.queryByTestId("navigation-progress-bar")
-    ).not.toBeInTheDocument();
+  test("AppShell desktop nav shifts visual active state smoothly when clicking another tab", async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    render(
+      <AppShell>
+        <p>Isi Halaman</p>
+      </AppShell>
+    );
 
-    currentPathname = "/dashboard";
-    rerender(<NavigationProgressBar />);
-    act(() => {
-      vi.advanceTimersByTime(10);
+    const desktopNav = screen.getByRole("navigation", {
+      name: /Navigasi utama desktop/i,
     });
-    expect(screen.getByTestId("navigation-progress-bar")).toBeInTheDocument();
+    const jelajahLink = desktopNav.querySelector('a[href="/"]');
+    const petaLink = desktopNav.querySelector('a[href="/peta"]');
+    expect(jelajahLink).toHaveAttribute("aria-current", "page");
+    expect(petaLink).not.toHaveAttribute("aria-current");
+
+    // Prevent jsdom navigation warning on anchor click
+    petaLink?.addEventListener("click", (e) => e.preventDefault());
+    await user.click(petaLink!);
+
+    // Pending visual state shifts immediately while keeping aria-current accurate to the route
+    expect(petaLink?.className).toContain("bg-forest-depths");
+    expect(jelajahLink).toHaveAttribute("aria-current", "page");
   });
 
   test("RevealOnScroll fails open visibly when IntersectionObserver is unavailable", () => {

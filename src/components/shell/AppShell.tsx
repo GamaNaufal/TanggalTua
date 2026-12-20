@@ -16,6 +16,10 @@ import {
 import { isMockBackendEnabled } from "@/lib/config/env";
 import { repositories, type SignInInput } from "@/lib/repositories";
 import {
+  DesktopSlidingNav,
+  MobileSlidingNav,
+} from "@/components/shell/SlidingNav";
+import {
   BowlIcon,
   ChartBarIcon,
   ChevronDownIcon,
@@ -227,32 +231,11 @@ export function AppShell({
               </span>
             </Link>
 
-            <nav
-              aria-label="Navigasi utama desktop"
-              className="hidden md:flex items-center gap-1 rounded-full bg-surface border border-border p-1"
-            >
-              {desktopNavItems.map(({ href, label, Icon }) => {
-                const active = isRouteActive(currentPath, href);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full text-sm transition-colors ${
-                      active
-                        ? "bg-forest-depths text-pure-white font-semibold"
-                        : "text-ink-muted hover:text-ink hover:bg-surface-muted font-medium"
-                    }`}
-                  >
-                    <Icon
-                      size={16}
-                      className={active ? "text-electric-sprout" : undefined}
-                    />
-                    <span>{label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+            <DesktopSlidingNav
+              items={desktopNavItems}
+              currentPath={currentPath}
+              isRouteActive={isRouteActive}
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2 min-w-0">
@@ -524,37 +507,11 @@ export function AppShell({
         </div>
       </footer>
 
-      <nav
-        aria-label="Navigasi utama seluler"
-        className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border shadow-sheet pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-4 gap-1 px-2.5 py-1.5">
-          {PRIMARY_NAV_ITEMS.map(({ href, label, Icon }) => {
-            const active = isRouteActive(currentPath, href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`relative min-h-11 min-w-11 px-1 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs transition-colors ${
-                  active
-                    ? "text-forest-depths font-bold"
-                    : "text-ink-muted hover:text-ink hover:bg-surface-muted font-medium"
-                }`}
-              >
-                <span
-                  className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full transition-colors ${
-                    active ? "bg-brand text-forest-depths" : ""
-                  }`}
-                >
-                  <Icon size={18} />
-                </span>
-                <span className="leading-none">{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <MobileSlidingNav
+        items={PRIMARY_NAV_ITEMS}
+        currentPath={currentPath}
+        isRouteActive={isRouteActive}
+      />
     </div>
   );
 }
