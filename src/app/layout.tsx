@@ -5,6 +5,7 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { PersistentAppChrome } from "@/components/shell/AppShell";
 import { PageSplash } from "@/components/ui/PageSplash";
 import "./globals.css";
 
@@ -48,7 +49,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-surface-muted text-ink font-sans">
         <PageSplash />
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <PersistentAppChrome>{children}</PersistentAppChrome>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import AppLoading from "@/app/loading";
-import { AppShell } from "@/components/shell/AppShell";
+import { AppShell, PersistentAppChrome } from "@/components/shell/AppShell";
 import { PageSplash } from "@/components/ui/PageSplash";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 
@@ -28,7 +28,42 @@ describe("Smooth motion, sliding dark nav pill, & loading screens", () => {
     render(<AppLoading />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent(/Memuat halaman/i);
-    expect(status.className).toContain("bg-surface-muted");
+    expect(status.tagName).toBe("MAIN");
+    expect(status.className).toContain("flex-1");
+  });
+
+  test("PersistentAppChrome keeps a single header mounted while AppShell swaps only page content", () => {
+    const { rerender } = render(
+      <PersistentAppChrome>
+        <AppShell>
+          <p>Halaman Jelajah</p>
+        </AppShell>
+      </PersistentAppChrome>
+    );
+
+    const headersBefore = screen.getAllByRole("banner");
+    expect(headersBefore).toHaveLength(1);
+    const headerNode = headersBefore[0];
+    expect(screen.getByText("Halaman Jelajah")).toBeInTheDocument();
+
+    rerender(
+      <PersistentAppChrome>
+        <AppLoading />
+      </PersistentAppChrome>
+    );
+    expect(screen.getByRole("banner")).toBe(headerNode);
+    expect(screen.getByText(/Memuat halaman/i)).toBeInTheDocument();
+
+    rerender(
+      <PersistentAppChrome>
+        <AppShell>
+          <p>Halaman Peta</p>
+        </AppShell>
+      </PersistentAppChrome>
+    );
+    expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.getByRole("banner")).toBe(headerNode);
+    expect(screen.getByText("Halaman Peta")).toBeInTheDocument();
   });
 
   test("PageSplash shows once per session, stays non-blocking, and exits smoothly", () => {

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -54,6 +56,8 @@ export interface AppShellProps {
   noPaddingBottom?: boolean;
 }
 
+const AppChromeContext = createContext(false);
+
 function isRouteActive(currentPath: string, href: string): boolean {
   if (href === "/") {
     return currentPath === "/";
@@ -61,11 +65,7 @@ function isRouteActive(currentPath: string, href: string): boolean {
   return currentPath === href || currentPath.startsWith(`${href}/`);
 }
 
-export function AppShell({
-  children,
-  maxWidth = "default",
-  noPaddingBottom = false,
-}: AppShellProps) {
+function AppChromeLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const currentPath = pathname ?? "/";
   const isMockMode = isMockBackendEnabled();
@@ -189,13 +189,6 @@ export function AppShell({
       setActionBusy(false);
     }
   }
-
-  const widthClass =
-    maxWidth === "narrow"
-      ? "max-w-3xl"
-      : maxWidth === "wide"
-        ? "max-w-7xl"
-        : "max-w-6xl";
 
   const desktopNavItems: NavItem[] =
     user?.role === "admin"
@@ -484,14 +477,7 @@ export function AppShell({
         ) : null}
       </header>
 
-      <main
-        id="main-content"
-        className={`flex-1 w-full mx-auto px-4 sm:px-6 pt-5 tt-page-enter ${
-          noPaddingBottom ? "pb-6" : "pb-28 md:pb-10"
-        } ${widthClass}`}
-      >
-        {children}
-      </main>
+      {children}
 
       <footer className="hidden md:block border-t border-border bg-surface py-4 px-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
@@ -514,4 +500,43 @@ export function AppShell({
       />
     </div>
   );
+}
+
+export function PersistentAppChrome({ children }: { children: ReactNode }) {
+  return (
+    <AppChromeContext.Provider value={true}>
+      <AppChromeLayout>{children}</AppChromeLayout>
+    </AppChromeContext.Provider>
+  );
+}
+
+export function AppShell({
+  children,
+  maxWidth = "default",
+  noPaddingBottom = false,
+}: AppShellProps) {
+  const hasPersistentChrome = useContext(AppChromeContext);
+  const widthClass =
+    maxWidth === "narrow"
+      ? "max-w-3xl"
+      : maxWidth === "wide"
+        ? "max-w-7xl"
+        : "max-w-6xl";
+
+  const mainContent = (
+    <main
+      id="main-content"
+      className={`flex-1 w-full mx-auto px-4 sm:px-6 pt-5 tt-page-enter ${
+        noPaddingBottom ? "pb-6" : "pb-28 md:pb-10"
+      } ${widthClass}`}
+    >
+      {children}
+    </main>
+  );
+
+  if (hasPersistentChrome) {
+    return mainContent;
+  }
+
+  return <AppChromeLayout>{mainContent}</AppChromeLayout>;
 }
