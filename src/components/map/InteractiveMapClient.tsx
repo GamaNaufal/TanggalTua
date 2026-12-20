@@ -142,17 +142,10 @@ export function InteractiveMapClient({
     : null;
 
   return (
-    <div className="relative h-full w-full">
-      <div
-        ref={mapContainerRef}
-        data-testid="leaflet-map-canvas"
-        aria-label="Kanvas peta interaktif OpenStreetMap Tembalang"
-        className="relative z-0 isolate h-full w-full"
-      />
-
+    <div className="relative flex flex-col sm:block h-full w-full">
       <aside
         aria-label="Legenda warna harga peta"
-        className="absolute top-3 right-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border border-border bg-surface px-3.5 py-2.5 shadow-sheet"
+        className="order-1 z-10 w-full sm:w-auto sm:absolute sm:top-3 sm:right-3 sm:max-w-[calc(100%-4.5rem)] border-b sm:border border-border sm:rounded-2xl bg-surface px-3.5 py-2.5 sm:shadow-sheet"
       >
         <p className="text-[11px] font-bold text-ink mb-1">Legenda Harga</p>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
@@ -172,11 +165,18 @@ export function InteractiveMapClient({
         </ul>
       </aside>
 
+      <div
+        ref={mapContainerRef}
+        data-testid="leaflet-map-canvas"
+        aria-label="Kanvas peta interaktif OpenStreetMap Tembalang"
+        className="order-2 relative z-0 isolate h-[360px] sm:h-full w-full shrink-0"
+      />
+
       {selectedPlace && selectedCrowd ? (
         <section
           role="region"
           aria-label={`Pratinjau ${selectedPlace.name}`}
-          className="absolute bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:w-96 z-10 rounded-2xl border border-border bg-surface p-4 shadow-sheet space-y-3"
+          className="order-3 z-10 w-full sm:w-96 sm:absolute sm:bottom-3 sm:right-3 border-t sm:border border-border sm:rounded-2xl bg-surface p-3.5 sm:p-4 sm:shadow-sheet space-y-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-0.5">
@@ -253,7 +253,7 @@ export function InteractiveMapClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col min-[380px]:flex-row flex-wrap items-stretch min-[380px]:items-center gap-2">
             <Link
               href={`/tempat/${selectedPlace.id}`}
               className="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover transition-colors"

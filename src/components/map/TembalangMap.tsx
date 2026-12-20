@@ -24,7 +24,7 @@ export function TembalangMap(props: TembalangMapProps) {
   return (
     <div
       data-testid="tembalang-map-frame"
-      className="relative w-full h-[65vh] min-h-[360px] rounded-xl border border-border overflow-hidden bg-surface-muted"
+      className="relative flex flex-col w-full min-h-[360px] sm:h-[65vh] rounded-2xl border border-border overflow-hidden bg-surface-muted"
     >
       <DynamicInteractiveMap {...props} />
     </div>

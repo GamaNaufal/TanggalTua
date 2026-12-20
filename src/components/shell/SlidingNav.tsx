@@ -293,7 +293,7 @@ export function MobileSlidingNav({
                   setPendingHref(href);
                 }
               }}
-              className={`relative z-10 min-h-11 min-w-11 px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-200 ${
+              className={`relative z-10 min-h-11 min-w-0 px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs tracking-tight transition-colors duration-200 ${
                 isVisuallyActive
                   ? "text-forest-depths font-bold"
                   : "text-ink-muted hover:text-ink font-medium"

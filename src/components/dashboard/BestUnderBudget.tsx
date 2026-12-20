@@ -177,7 +177,7 @@ export function BestUnderBudget({
                 key={`${item.placeId}-${item.menuItemId}`}
                 className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3 hover:border-pale-fern hover:shadow-card-hover transition-all"
               >
-                <div className="flex items-start justify-between gap-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 min-w-0">
                   <div className="min-w-0 space-y-1">
                     <p className="text-xs font-medium text-ink-muted">
                       <span className="font-mono tabular-nums font-bold text-ink mr-1.5">
@@ -187,15 +187,15 @@ export function BestUnderBudget({
                         {item.category} · {item.zone}
                       </span>
                     </p>
-                    <h3 className="text-sm sm:text-base font-bold text-ink leading-snug">
+                    <h3 className="text-sm sm:text-base font-bold text-ink leading-snug break-words">
                       {item.menuName}
                     </h3>
-                    <p className="text-xs font-medium text-ink-muted">
+                    <p className="text-xs font-medium text-ink-muted break-words">
                       {item.placeName}
                     </p>
                   </div>
 
-                  <div className="shrink-0 flex flex-col items-end gap-1">
+                  <div className="shrink-0 flex flex-row flex-wrap items-center sm:flex-col sm:items-end gap-2 sm:gap-1">
                     <span className="text-base font-bold font-mono tabular-nums text-ink">
                       {formatRupiah(item.price)}
                     </span>

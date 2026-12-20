@@ -142,7 +142,11 @@ export function CrowdHeatmapGrid({
         </p>
       )}
 
-      <div className="overflow-x-auto pb-1">
+      <p className="sm:hidden text-[11px] font-medium text-ink-muted">
+        Geser tabel ke samping untuk melihat semua jam (06:00 - 23:00 WIB).
+      </p>
+
+      <div className="overflow-x-auto pb-1 -mx-1 px-1">
         <table className="w-full border-separate border-spacing-1 text-center">
           <caption className="sr-only">
             Tabel pola kepadatan per hari dan jam 06:00 sampai 23:00 WIB
@@ -151,7 +155,7 @@ export function CrowdHeatmapGrid({
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-surface px-2 py-1 text-left text-xs font-semibold text-ink-muted min-w-[2.75rem]"
+                className="sticky left-0 z-20 bg-surface border-r border-border px-2 py-1 text-left text-xs font-semibold text-ink-muted min-w-[2.75rem]"
               >
                 Hari
               </th>
@@ -171,7 +175,7 @@ export function CrowdHeatmapGrid({
               <tr key={day.dayOfWeek}>
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 bg-surface px-2 py-1 text-left text-xs font-semibold text-ink whitespace-nowrap"
+                  className="sticky left-0 z-10 bg-surface border-r border-border px-2 py-1 text-left text-xs font-semibold text-ink whitespace-nowrap"
                 >
                   {day.short}
                 </th>

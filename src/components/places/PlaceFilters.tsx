@@ -134,10 +134,10 @@ export function PlaceFilters({
       aria-label="Filter dan pencarian tempat makan"
       className="space-y-3"
     >
-      <div className="bg-forest-depths rounded-[28px] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center tt-fade-up">
-        <div className="lg:col-span-8 space-y-5">
-          <div className="space-y-2.5">
-            <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.75rem)] font-bold tracking-[-0.03em] text-pure-white leading-[1.08]">
+      <div className="bg-forest-depths rounded-3xl sm:rounded-[28px] p-4 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center tt-fade-up">
+        <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+          <div className="space-y-2">
+            <h1 className="text-[clamp(1.5rem,1.2rem+1.6vw,2.75rem)] font-bold tracking-[-0.03em] text-pure-white leading-[1.1]">
               TanggalTua: makan hemat,{" "}
               <span className="font-serif italic font-normal text-electric-sprout tracking-normal">
                 tanpa antre
@@ -205,9 +205,9 @@ export function PlaceFilters({
 
         <aside
           aria-label="Ringkasan data saat ini"
-          className="lg:col-span-4 rounded-2xl bg-moss-shadow border border-pale-fern/25 p-5 grid grid-cols-3 lg:grid-cols-1 gap-4"
+          className="lg:col-span-4 rounded-2xl bg-moss-shadow border border-pale-fern/25 p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 sm:gap-4 min-w-0"
         >
-          <div className="space-y-0.5 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
+          <div className="space-y-0.5 min-w-0 order-1 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
             <p className="text-[11px] font-medium text-mist-green">
               Warung tampil
             </p>
@@ -216,11 +216,11 @@ export function PlaceFilters({
             </p>
           </div>
 
-          <div className="space-y-0.5 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
+          <div className="space-y-0.5 min-w-0 order-3 col-span-2 pt-2.5 border-t border-pale-fern/20 sm:order-2 sm:col-span-1 sm:pt-0 sm:border-t-0 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
             <p className="text-[11px] font-medium text-mist-green">
               Harga termurah
             </p>
-            <p className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-electric-sprout">
+            <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-electric-sprout whitespace-nowrap">
               {heroStats === null
                 ? "..."
                 : heroStats.cheapestPrice !== null
@@ -229,7 +229,7 @@ export function PlaceFilters({
             </p>
           </div>
 
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0 order-2 sm:order-3">
             <p className="text-[11px] font-medium text-mist-green">
               Sepi sekarang
             </p>
@@ -240,7 +240,7 @@ export function PlaceFilters({
         </aside>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
+      <div className="flex items-center gap-2 overflow-x-auto tt-no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
         <button
           ref={toggleBtnRef}
           type="button"

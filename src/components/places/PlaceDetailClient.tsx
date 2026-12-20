@@ -617,11 +617,11 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                 <p className="text-xs text-ink-muted">{gpsMessage}</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => handleOpenPriceModal("update")}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover active:bg-brand-ink-hover transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 w-full sm:w-auto px-4 py-2 rounded-full bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors"
                 >
                   <PlusIcon size={16} />
                   <span>+ Update Harga</span>
@@ -630,7 +630,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                 <button
                   type="button"
                   onClick={() => handleOpenPriceModal("new-menu")}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-semibold hover:bg-surface-muted transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 flex-1 sm:flex-none px-3.5 py-2 rounded-full border border-border-strong bg-surface text-ink text-sm font-semibold hover:bg-surface-muted transition-colors whitespace-nowrap"
                 >
                   <PlusIcon size={15} />
                   <span>+ Tambah Menu</span>
@@ -640,7 +640,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                   href={`https://www.google.com/maps/search/?api=1&query=${detail.lat},${detail.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 flex-1 sm:flex-none px-3.5 py-2 rounded-full border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors whitespace-nowrap"
                 >
                   <MapPinIcon size={15} />
                   <span>Buka di Google Maps</span>
@@ -656,7 +656,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                       targetLabel: detail.name,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2 rounded-lg border border-border-strong bg-surface text-ink-muted text-xs sm:text-sm font-medium hover:text-ink hover:bg-surface-muted transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full border border-border-strong bg-surface text-ink-muted text-xs sm:text-sm font-medium hover:text-ink hover:bg-surface-muted transition-colors"
                 >
                   <AlertIcon size={15} />
                   <span>Laporkan</span>
@@ -723,28 +723,28 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                   </p>
                 ) : null}
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-center">
-                  <div className="rounded-lg border border-border bg-surface-muted p-2.5">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-2 border-t border-border text-center">
+                  <div className="rounded-xl border border-border bg-surface-muted px-1.5 py-2.5 sm:p-2.5 min-w-0">
                     <p className="text-[11px] font-medium text-ink-muted">Porsi</p>
-                    <p className="mt-0.5 text-sm font-bold font-mono tabular-nums text-ink">
+                    <p className="mt-0.5 text-xs sm:text-sm font-bold font-mono tabular-nums text-ink whitespace-nowrap">
                       {detail.avgPortion !== null
                         ? `${detail.avgPortion.toFixed(1)}/5`
                         : "-"}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border bg-surface-muted p-2.5">
+                  <div className="rounded-xl border border-border bg-surface-muted px-1.5 py-2.5 sm:p-2.5 min-w-0">
                     <p className="text-[11px] font-medium text-ink-muted">Rasa</p>
-                    <p className="mt-0.5 text-sm font-bold font-mono tabular-nums text-ink">
+                    <p className="mt-0.5 text-xs sm:text-sm font-bold font-mono tabular-nums text-ink whitespace-nowrap">
                       {detail.avgTaste !== null
                         ? `${detail.avgTaste.toFixed(1)}/5`
                         : "-"}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border bg-surface-muted p-2.5">
+                  <div className="rounded-xl border border-border bg-surface-muted px-1.5 py-2.5 sm:p-2.5 min-w-0">
                     <p className="text-[11px] font-medium text-ink-muted">
                       Bersih
                     </p>
-                    <p className="mt-0.5 text-sm font-bold font-mono tabular-nums text-ink">
+                    <p className="mt-0.5 text-xs sm:text-sm font-bold font-mono tabular-nums text-ink whitespace-nowrap">
                       {detail.avgCleanliness !== null
                         ? `${detail.avgCleanliness.toFixed(1)}/5`
                         : "-"}

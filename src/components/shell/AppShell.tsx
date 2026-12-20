@@ -205,17 +205,17 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
       </a>
 
       <header className="sticky top-0 z-30 bg-surface-muted/95 border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-5 min-w-0">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 min-h-11 pr-1 rounded-xl text-ink hover:text-brand-ink transition-colors shrink-0"
+              className="inline-flex items-center gap-2 sm:gap-2.5 min-h-11 pr-1 rounded-xl text-ink hover:text-brand-ink transition-colors shrink-0"
             >
-              <span className="w-9 h-9 rounded-xl bg-forest-depths text-electric-sprout flex items-center justify-center shrink-0">
-                <BowlIcon size={19} />
+              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-forest-depths text-electric-sprout flex items-center justify-center shrink-0">
+                <BowlIcon size={18} />
               </span>
               <span className="flex flex-col leading-tight">
-                <span className="font-bold text-[17px] tracking-tight text-ink">
+                <span className="font-bold text-[15px] sm:text-[17px] tracking-tight text-ink whitespace-nowrap">
                   TanggalTua
                 </span>
                 <span className="hidden lg:inline text-[11px] font-medium text-ink-muted">
@@ -340,19 +340,20 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
             ) : user ? (
               <Link
                 href="/profil"
-                className="inline-flex items-center gap-1.5 min-h-11 min-w-0 px-2.5 sm:px-3 rounded-lg border border-border-strong bg-surface text-ink text-xs sm:text-sm font-medium hover:bg-surface-muted transition-colors max-w-[104px] sm:max-w-[200px]"
+                aria-label={user.email}
+                className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 sm:px-3.5 rounded-full border border-border-strong bg-surface text-ink text-xs sm:text-sm font-medium hover:bg-surface-muted transition-colors sm:max-w-[200px] shrink-0"
               >
                 {user.role === "admin" ? (
-                  <ShieldIcon size={16} className="text-status-sepi" />
+                  <ShieldIcon size={16} className="text-status-sepi shrink-0" />
                 ) : (
-                  <UserIcon size={16} className="text-status-sepi" />
+                  <UserIcon size={16} className="text-status-sepi shrink-0" />
                 )}
-                <span className="truncate">{user.email}</span>
+                <span className="hidden sm:inline truncate">{user.email}</span>
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors shrink-0"
+                className="inline-flex items-center justify-center min-h-11 px-4 sm:px-5 rounded-full bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors shrink-0 whitespace-nowrap"
               >
                 Masuk
               </Link>
@@ -367,7 +368,7 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
                 setMobileMenuOpen((prev) => !prev);
                 setActionMessage(null);
               }}
-              className="md:hidden inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-2.5 rounded-lg border border-border-strong bg-surface text-ink text-xs font-semibold hover:bg-surface-muted transition-colors shrink-0"
+              className="md:hidden inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-3 rounded-full border border-border-strong bg-surface text-ink text-xs font-semibold hover:bg-surface-muted transition-colors shrink-0"
             >
               {mobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
               <span>Menu</span>
@@ -382,10 +383,24 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
             className="md:hidden border-t border-border bg-surface px-4 py-3 shadow-sheet space-y-3"
           >
             <div className="flex flex-col gap-2">
+              {user ? (
+                <Link
+                  href="/profil"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl bg-surface-muted border border-border text-ink text-xs font-medium min-w-0"
+                >
+                  {user.role === "admin" ? (
+                    <ShieldIcon size={16} className="text-status-sepi shrink-0" />
+                  ) : (
+                    <UserIcon size={16} className="text-status-sepi shrink-0" />
+                  )}
+                  <span className="truncate">{user.email}</span>
+                </Link>
+              ) : null}
               <Link
                 href="/usul-tempat"
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center gap-2 min-h-11 px-3 rounded-lg border border-border-strong bg-surface text-ink text-sm font-semibold hover:bg-surface-muted transition-colors"
+                className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl border border-border-strong bg-surface text-ink text-sm font-semibold hover:bg-surface-muted transition-colors"
               >
                 <PlusIcon size={17} />
                 <span>Usul Tempat Makan</span>
