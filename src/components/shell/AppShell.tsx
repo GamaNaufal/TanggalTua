@@ -209,13 +209,13 @@ export function AppShell({
 
       <header className="sticky top-0 z-30 bg-surface border-b border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-5 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 min-h-11 pr-1 rounded-lg text-ink hover:text-brand-ink transition-colors shrink-0"
+              className="inline-flex items-center gap-2.5 min-h-11 pr-1 rounded-xl text-ink hover:text-brand-ink transition-colors shrink-0"
             >
-              <span className="w-8 h-8 rounded-lg bg-brand-ink text-white flex items-center justify-center">
-                <BowlIcon size={18} />
+              <span className="w-9 h-9 rounded-xl bg-forest-depths text-electric-sprout flex items-center justify-center shrink-0">
+                <BowlIcon size={19} />
               </span>
               <span className="flex flex-col leading-tight">
                 <span className="font-bold text-base tracking-tight text-ink">
@@ -238,20 +238,14 @@ export function AppShell({
                     key={href}
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-sm transition-colors ${
+                    className={`relative inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full text-sm transition-colors ${
                       active
-                        ? "bg-brand-soft text-status-sepi font-semibold"
+                        ? "bg-brand-soft text-ink font-semibold"
                         : "text-ink-muted hover:text-ink hover:bg-surface-muted font-medium"
                     }`}
                   >
-                    <Icon size={17} />
+                    <Icon size={17} className={active ? "text-brand-ink" : undefined} />
                     <span>{label}</span>
-                    {active ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-brand-ink"
-                      />
-                    ) : null}
                   </Link>
                 );
               })}
@@ -262,9 +256,9 @@ export function AppShell({
             <Link
               href="/usul-tempat"
               aria-label="+ Usul Tempat"
-              className={`hidden md:inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border text-sm font-medium transition-colors shrink-0 ${
+              className={`hidden md:inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${
                 isRouteActive(currentPath, "/usul-tempat")
-                  ? "bg-brand-soft border-brand-ink text-status-sepi font-semibold"
+                  ? "bg-brand-soft border-brand-ink text-ink font-semibold"
                   : "bg-surface border-border-strong text-ink hover:bg-surface-muted"
               }`}
             >
@@ -379,7 +373,7 @@ export function AppShell({
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover active:bg-brand-ink-hover transition-colors shrink-0"
+                className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors shrink-0"
               >
                 Masuk
               </Link>
@@ -531,7 +525,7 @@ export function AppShell({
         aria-label="Navigasi utama seluler"
         className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border shadow-sheet pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-4 gap-1 px-2.5 py-1.5">
           {PRIMARY_NAV_ITEMS.map(({ href, label, Icon }) => {
             const active = isRouteActive(currentPath, href);
             return (
@@ -539,19 +533,19 @@ export function AppShell({
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative min-h-11 min-w-11 px-1 py-1.5 rounded-lg flex flex-col items-center justify-center gap-0.5 text-xs transition-colors ${
+                className={`relative min-h-11 min-w-11 px-1 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs transition-colors ${
                   active
-                    ? "bg-brand-soft text-status-sepi font-semibold"
+                    ? "text-forest-depths font-bold"
                     : "text-ink-muted hover:text-ink hover:bg-surface-muted font-medium"
                 }`}
               >
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-brand-ink"
-                  />
-                ) : null}
-                <Icon size={19} />
+                <span
+                  className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full transition-colors ${
+                    active ? "bg-brand text-forest-depths" : ""
+                  }`}
+                >
+                  <Icon size={18} />
+                </span>
                 <span className="leading-none">{label}</span>
               </Link>
             );

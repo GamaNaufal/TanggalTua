@@ -54,7 +54,7 @@ export function AreaPriceChart({
   return (
     <section
       aria-labelledby="area-price-heading"
-      className="bg-surface border border-border rounded-xl p-4 sm:p-5 space-y-4"
+      className="bg-surface border border-border rounded-2xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">

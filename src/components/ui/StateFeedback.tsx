@@ -19,7 +19,7 @@ export function LoadingState({
     <div
       role="status"
       aria-live="polite"
-      className={`bg-surface border border-border rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3 ${minHeightClass} ${className}`.trim()}
+      className={`bg-surface border border-border rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 ${minHeightClass} ${className}`.trim()}
     >
       <div className="w-11 h-11 rounded-lg bg-brand-soft text-status-sepi flex items-center justify-center">
         <RefreshIcon size={20} className="motion-safe:animate-spin" />
@@ -63,7 +63,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`bg-surface border border-border rounded-xl p-6 text-center flex flex-col items-center justify-center gap-3 min-h-44 ${className}`.trim()}
+      className={`bg-surface border border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 min-h-44 ${className}`.trim()}
     >
       <div className="w-12 h-12 rounded-lg bg-surface-muted border border-border text-ink-muted flex items-center justify-center">
         {icon ?? <BowlIcon size={22} />}
@@ -78,7 +78,7 @@ export function EmptyState({
           {actionLabel && actionHref ? (
             <Link
               href={actionHref}
-              className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover active:bg-brand-ink-hover transition-colors"
+              className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors"
             >
               {actionLabel}
             </Link>
@@ -86,7 +86,7 @@ export function EmptyState({
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover active:bg-brand-ink-hover transition-colors"
+              className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors"
             >
               {actionLabel}
             </button>
@@ -128,7 +128,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`bg-surface border border-status-ramai/30 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-3 min-h-44 ${className}`.trim()}
+      className={`bg-surface border border-status-ramai/30 rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 min-h-44 ${className}`.trim()}
     >
       <div className="w-11 h-11 rounded-lg bg-status-ramai-bg text-status-ramai flex items-center justify-center">
         <AlertIcon size={22} />
@@ -143,7 +143,7 @@ export function ErrorState({
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover active:bg-brand-ink-hover transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors"
             >
               <RefreshIcon size={16} />
               <span>{retryLabel}</span>

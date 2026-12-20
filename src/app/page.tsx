@@ -138,17 +138,7 @@ export default function HomePage() {
 
   return (
     <AppShell maxWidth="default">
-      <div className="space-y-5">
-        <header className="space-y-1.5">
-          <h1 className="text-[clamp(1.375rem,1.2rem+0.8vw,1.75rem)] font-bold tracking-tight text-ink">
-            TanggalTua: Makan Murah dan Sepi di Sekitar Undip Tembalang
-          </h1>
-          <p className="text-sm text-ink-muted leading-relaxed">
-            Bandingkan harga menu utama, skor Value for Money, dan laporan
-            kepadatan terbaru di warung sekitar kampus.
-          </p>
-        </header>
-
+      <div className="space-y-4 sm:space-y-5">
         <PlaceFilters
           filters={filters}
           customBudgetText={customBudgetText}

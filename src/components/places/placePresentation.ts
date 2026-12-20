@@ -66,10 +66,10 @@ export interface PriceTierMeta {
 }
 
 export const PRICE_TIER_LEGEND: readonly PriceTierMeta[] = [
-  { tier: "cheap", color: "#00830F", label: "<= Rp 15.000" },
+  { tier: "cheap", color: "#1E7E00", label: "<= Rp 15.000" },
   { tier: "mid", color: "#C25E00", label: "Rp 15.001 - Rp 25.000" },
-  { tier: "pricy", color: "#4B5852", label: "> Rp 25.000" },
-  { tier: "unknown", color: "#7F8E86", label: "Harga belum tercatat" },
+  { tier: "pricy", color: "#525849", label: "> Rp 25.000" },
+  { tier: "unknown", color: "#7E8371", label: "Harga belum tercatat" },
 ] as const;
 
 export function getPriceTierMeta(price: number | null): PriceTierMeta {

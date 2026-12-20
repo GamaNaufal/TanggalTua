@@ -105,7 +105,7 @@ export function PriceTrendChart({
   return (
     <section
       aria-labelledby="price-trend-heading"
-      className="bg-surface border border-border rounded-xl p-4 sm:p-5 space-y-4"
+      className="bg-surface border border-border rounded-2xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
@@ -210,14 +210,14 @@ export function PriceTrendChart({
                         x2={SVG_WIDTH - PAD_RIGHT}
                         y1={y}
                         y2={y}
-                        stroke="#DCE3DE"
+                        stroke="#D9DECA"
                         strokeWidth={1}
                       />
                       <text
                         x={PAD_LEFT - 10}
                         y={y + 4}
                         textAnchor="end"
-                        fill="#4B5852"
+                        fill="#525849"
                         fontSize="11"
                         fontFamily="var(--font-mono)"
                       >
@@ -230,7 +230,7 @@ export function PriceTrendChart({
                 {plottedPoints.length >= 2 ? (
                   <polyline
                     fill="none"
-                    stroke="#00830F"
+                    stroke="#1E7E00"
                     strokeWidth={3}
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -244,7 +244,7 @@ export function PriceTrendChart({
                       cx={pt.x}
                       cy={pt.y}
                       r={5}
-                      fill="#00830F"
+                      fill="#1E7E00"
                       stroke="#FFFFFF"
                       strokeWidth={2}
                     >
@@ -258,7 +258,7 @@ export function PriceTrendChart({
                         x={pt.x}
                         y={SVG_HEIGHT - 12}
                         textAnchor="middle"
-                        fill="#4B5852"
+                        fill="#525849"
                         fontSize="11"
                       >
                         {pt.label}

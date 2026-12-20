@@ -225,7 +225,7 @@ export default function DashboardPage() {
 
           <Link
             href="/usul-tempat"
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover transition-colors shrink-0"
           >
             <PlusIcon size={16} />
             <span>Usulkan Tempat Makan</span>
@@ -234,7 +234,7 @@ export default function DashboardPage() {
 
         <section
           aria-label="Filter dashboard analitik"
-          className="bg-surface border border-border rounded-xl p-4 sm:p-5 space-y-3"
+          className="bg-surface border border-border rounded-2xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 text-sm font-bold text-ink">
@@ -271,8 +271,8 @@ export default function DashboardPage() {
                       onClick={() => setRange(opt.value)}
                       className={`min-h-11 px-4 py-2 rounded-full border text-xs sm:text-sm transition-colors ${
                         active
-                          ? "bg-brand-soft border-brand-ink text-status-sepi font-semibold"
-                          : "bg-surface border-border-strong text-ink hover:bg-surface-muted font-medium"
+                          ? "bg-forest-depths border-forest-depths text-electric-sprout font-bold"
+                          : "bg-surface border-border-strong text-ink hover:bg-brand-soft font-medium"
                       }`}
                     >
                       {opt.label}
@@ -297,7 +297,7 @@ export default function DashboardPage() {
                     e.target.value ? (e.target.value as TembalangZone) : null
                   )
                 }
-                className="w-full min-h-11 px-3 py-2 rounded-md border border-border-strong bg-surface text-sm text-ink"
+                className="w-full min-h-11 px-3.5 py-2 rounded-xl border border-border-strong bg-surface text-sm text-ink"
               >
                 <option value="">Semua</option>
                 {TEMBALANG_ZONES.map((zone) => (

@@ -82,8 +82,8 @@ export function PinPickerMapClient({
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       const pin = L.circleMarker([lat, lng], {
         radius: 10,
-        fillColor: "#00830F",
-        color: "#121916",
+        fillColor: "#1E7E00",
+        color: "#122314",
         weight: 3,
         opacity: 1,
         fillOpacity: 0.92,

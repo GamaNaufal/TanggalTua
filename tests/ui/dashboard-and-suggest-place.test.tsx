@@ -168,12 +168,12 @@ describe("Task 11: Public Analytics Dashboard (/dashboard) & Suggest Place (/usu
 
     await waitFor(() => expect(screen.getByText(/Rata-Rata Harga/i)).toBeInTheDocument());
 
-    // SVG trend line chart has viewBox and >= 3:1 contrast #00830F stroke + period list + top risers
+    // SVG trend line chart has viewBox and >= 3:1 contrast #1E7E00 stroke + period list + top risers
     const trendChartSvg = screen.getByRole("img", {
       name: /Grafik garis pergerakan harga menu utama/i,
     });
     expect(trendChartSvg).toHaveAttribute("viewBox");
-    expect(trendChartSvg.querySelector("polyline")).toHaveAttribute("stroke", "#00830F");
+    expect(trendChartSvg.querySelector("polyline")).toHaveAttribute("stroke", "#1E7E00");
     expect(
       screen.getByRole("list", { name: /Ringkasan nilai mingguan per periode/i })
     ).toBeInTheDocument();

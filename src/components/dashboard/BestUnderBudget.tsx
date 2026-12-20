@@ -68,7 +68,7 @@ export function BestUnderBudget({
   return (
     <section
       aria-labelledby="best-budget-heading"
-      className="bg-surface border border-border rounded-xl p-4 sm:p-5 space-y-4"
+      className="bg-surface border border-border rounded-2xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
@@ -117,8 +117,8 @@ export function BestUnderBudget({
                   onClick={() => handleSelectPreset(preset.value)}
                   className={`min-h-11 px-3.5 py-2 rounded-full border text-xs sm:text-sm font-mono tabular-nums transition-colors ${
                     active
-                      ? "bg-brand-soft border-brand-ink text-status-sepi font-semibold"
-                      : "bg-surface border-border-strong text-ink hover:bg-surface-muted font-medium"
+                      ? "bg-forest-depths border-forest-depths text-electric-sprout font-bold"
+                      : "bg-surface border-border-strong text-ink hover:bg-brand-soft font-medium"
                   }`}
                 >
                   {preset.label}
@@ -175,7 +175,7 @@ export function BestUnderBudget({
             return (
               <li
                 key={`${item.placeId}-${item.menuItemId}`}
-                className="rounded-xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3"
+                className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3 hover:border-pale-fern hover:shadow-card-hover transition-all"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0 space-y-1">
@@ -201,9 +201,9 @@ export function BestUnderBudget({
                     </span>
                     {vfm.status === "scored" ? (
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold ${
                           vfm.isHigh
-                            ? "bg-brand-ink text-white"
+                            ? "bg-brand text-forest-depths"
                             : "bg-brand-soft text-status-sepi"
                         }`}
                       >
@@ -232,7 +232,7 @@ export function BestUnderBudget({
                   </span>
                   <Link
                     href={`/tempat/${item.placeId}`}
-                    className="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-xs sm:text-sm font-semibold text-ink hover:bg-brand-soft hover:border-brand-ink hover:text-status-sepi transition-colors"
+                    className="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-xl bg-brand-soft text-forest-depths text-xs sm:text-sm font-bold hover:bg-brand transition-colors"
                   >
                     Lihat Detail
                   </Link>

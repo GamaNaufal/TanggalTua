@@ -89,7 +89,7 @@ export function InteractiveMapClient({
       const marker = L.circleMarker([place.lat, place.lng], {
         radius: isSelected ? 11 : 8,
         fillColor: tier.color,
-        color: isSelected ? "#121916" : "#FFFFFF",
+        color: isSelected ? "#122314" : "#FFFFFF",
         weight: isSelected ? 3 : 2,
         opacity: 1,
         fillOpacity: 0.92,
@@ -152,7 +152,7 @@ export function InteractiveMapClient({
 
       <aside
         aria-label="Legenda warna harga peta"
-        className="absolute top-3 right-3 z-10 max-w-[calc(100%-4.5rem)] rounded-lg border border-border bg-surface px-3 py-2 shadow-sheet"
+        className="absolute top-3 right-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border border-border bg-surface px-3.5 py-2.5 shadow-sheet"
       >
         <p className="text-[11px] font-bold text-ink mb-1">Legenda Harga</p>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
@@ -176,7 +176,7 @@ export function InteractiveMapClient({
         <section
           role="region"
           aria-label={`Pratinjau ${selectedPlace.name}`}
-          className="absolute bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:w-96 z-10 rounded-xl border border-border bg-surface p-3.5 sm:p-4 shadow-sheet space-y-3"
+          className="absolute bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:w-96 z-10 rounded-2xl border border-border bg-surface p-4 shadow-sheet space-y-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-0.5">
@@ -221,9 +221,9 @@ export function InteractiveMapClient({
             <div className="flex flex-wrap items-center gap-1.5">
               {selectedVfm?.status === "scored" ? (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold ${
                     selectedVfm.isHigh
-                      ? "bg-brand-ink text-white"
+                      ? "bg-brand text-forest-depths"
                       : "bg-brand-soft text-status-sepi"
                   }`}
                 >
@@ -256,7 +256,7 @@ export function InteractiveMapClient({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/tempat/${selectedPlace.id}`}
-              className="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-lg bg-brand-ink text-white text-sm font-semibold hover:bg-brand-ink-hover transition-colors"
+              className="flex-1 inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover transition-colors"
             >
               Lihat Detail
             </Link>
@@ -265,7 +265,7 @@ export function InteractiveMapClient({
               href={`https://www.google.com/maps/search/?api=1&query=${selectedPlace.lat},${selectedPlace.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-lg border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-border-strong bg-surface text-ink text-sm font-medium hover:bg-surface-muted transition-colors"
             >
               <MapPinIcon size={15} />
               <span>Buka di Google Maps</span>

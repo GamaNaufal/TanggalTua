@@ -16,16 +16,20 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
     expect(designMd).toContain("ENERGY 2");
     expect(designMd).toContain("RHYTHM 2");
     expect(designMd).toContain("MOTION 1");
-    expect(designMd).toContain("#00AA13");
-    expect(designMd).toContain("#00830F");
-    expect(designMd).toContain("#E8F7EA");
-    expect(designMd).toContain("#F7F9F8");
-    expect(designMd).toContain("#121916");
-    expect(designMd).toContain("#4B5852");
-    expect(designMd).toContain("#C25E00");
-    expect(designMd).toContain("#0F7B3F");
-    expect(designMd).toContain("#9A5B00");
-    expect(designMd).toContain("#B42318");
+    expect(designMd).toContain("#122314");
+    expect(designMd).toContain("#273f2b");
+    expect(designMd).toContain("#68ef3f");
+    expect(designMd).toContain("#26a200");
+    expect(designMd).toContain("#1e7e00");
+    expect(designMd).toContain("#e7f9dd");
+    expect(designMd).toContain("#f2f5eb");
+    expect(designMd).toContain("#d9deca");
+    expect(designMd).toContain("#7e8371");
+    expect(designMd).toContain("#525849");
+    expect(designMd).toContain("#c25e00");
+    expect(designMd).toContain("#1b7600");
+    expect(designMd).toContain("#9a5b00");
+    expect(designMd).toContain("#b42318");
     expect(designMd).toContain("Plus Jakarta Sans");
     expect(designMd).toContain("JetBrains Mono");
     expect(designMd).toContain("44px");
@@ -54,7 +58,11 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
       expect(globalsCss).toContain(token);
     }
 
-    expect(globalsCss).toContain("#00830F");
+    expect(globalsCss).toContain("--color-forest-depths: #122314");
+    expect(globalsCss).toContain("--color-electric-sprout: #68ef3f");
+    expect(globalsCss).toContain("--color-deep-verdant: #26a200");
+    expect(globalsCss).toContain("--color-bone-white: #f2f5eb");
+    expect(globalsCss).toContain("#1e7e00");
 
     const pointerRuleMatch = globalsCss.match(
       /:where\(([\s\S]*?)\)\s*\{\s*cursor:\s*pointer;\s*\}/

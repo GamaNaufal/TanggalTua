@@ -210,6 +210,14 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
       );
     });
 
+    // Advanced filters stay collapsed by default for a clean Gojek/Grab-style listing
+    const filterToggleBtn = screen.getByRole("button", { name: /^Filter$/i });
+    expect(filterToggleBtn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText(/Urutkan/i)).not.toBeInTheDocument();
+
+    await user.click(filterToggleBtn);
+    expect(filterToggleBtn).toHaveAttribute("aria-expanded", "true");
+
     // Clear search and test sort switching to cheapest
     await user.clear(searchInput);
     const sortSelect = screen.getByLabelText(/Urutkan/i);
@@ -230,6 +238,9 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
     const customBudgetInput = screen.getByLabelText(/Budget kustom/i);
     await user.type(customBudgetInput, "9000");
 
+    // Active advanced filter count badge displays 2 (sort + custom budget)
+    expect(screen.getByRole("button", { name: /Filter\s*2/i })).toBeInTheDocument();
+
     await waitFor(() => {
       const cards = screen.getAllByTestId("place-card");
       expect(cards.length).toBeGreaterThanOrEqual(1);
@@ -240,8 +251,14 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
       }
     });
 
-    // Clear custom budget & verify "< 3 reviews" place displays "Baru (X/3 ulasan)" instead of numeric VfM
-    await user.clear(customBudgetInput);
+    // Pressing Escape closes the advanced filter drawer and returns focus
+    await user.keyboard("{Escape}");
+    expect(screen.queryByLabelText(/Urutkan/i)).not.toBeInTheDocument();
+    expect(filterToggleBtn).toHaveFocus();
+
+    // Reopen to clear custom budget & verify "< 3 reviews" place displays "Baru (X/3 ulasan)" instead of numeric VfM
+    await user.click(filterToggleBtn);
+    await user.clear(screen.getByLabelText(/Budget kustom/i));
     await user.type(searchInput, "Cak Yono");
     await waitFor(() => {
       const cards = screen.getAllByTestId("place-card");
@@ -338,6 +355,7 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
       .spyOn(repositories.place, "listPlaces")
       .mockRejectedValueOnce(new Error("Penyimpanan lokal bermasalah."));
 
+    await user.click(screen.getByRole("button", { name: /^Filter/i }));
     await user.selectOptions(screen.getByLabelText(/Kawasan/i), "Gondang");
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/Penyimpanan lokal bermasalah/i);
@@ -456,10 +474,10 @@ describe("Task 9: Home Directory (/) and Interactive Tembalang Map (/peta)", () 
       expect.any(Object)
     );
     expect(leafletSpies.markers).toHaveLength(4);
-    expect(leafletSpies.markers[0].options.fillColor).toBe("#00830F");
+    expect(leafletSpies.markers[0].options.fillColor).toBe("#1E7E00");
     expect(leafletSpies.markers[1].options.fillColor).toBe("#C25E00");
-    expect(leafletSpies.markers[2].options.fillColor).toBe("#4B5852");
-    expect(leafletSpies.markers[3].options.fillColor).toBe("#7F8E86");
+    expect(leafletSpies.markers[2].options.fillColor).toBe("#525849");
+    expect(leafletSpies.markers[3].options.fillColor).toBe("#7E8371");
 
     act(() => {
       leafletSpies.markers[1].handlers.click?.({});
