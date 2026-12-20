@@ -5,6 +5,8 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { NavigationProgressBar } from "@/components/ui/NavigationProgressBar";
+import { PageSplash } from "@/components/ui/PageSplash";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -46,6 +48,8 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-surface-muted text-ink font-sans">
+        <NavigationProgressBar />
+        <PageSplash />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

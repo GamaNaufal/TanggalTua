@@ -1,8 +1,8 @@
 # Design System: TanggalTua
 
-> **Design Read:** Aplikasi web direktori kuliner kampus, peta interaktif, dan analitik harga untuk mahasiswa Undip Tembalang saat akhir bulan ("TanggalTua"), bergaya utilitas harian modern dan ringkas ala Gojek/Grab dengan palet Forest Depths + Electric Sprout, dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
+> **Design Read:** Aplikasi web direktori kuliner kampus, peta interaktif, dan analitik harga untuk mahasiswa Undip Tembalang saat akhir bulan ("TanggalTua"), bergaya utilitas harian modern dan editorial ala Tomorro dengan palet Forest Depths + Electric Sprout, dial `ENERGY 2 / RHYTHM 2 / MOTION 2`.
 
-**Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 1`
+**Dial:** `ENERGY 2 / RHYTHM 2 / MOTION 2`
 
 Dokumen ini menjadi sumber acuan tunggal untuk seluruh halaman dan komponen UI **TanggalTua** (`/` Jelajah, `/peta`, `/tempat/[id]`, `/dashboard`, `/usul-tempat`, `/login`, `/profil`, `/admin`). Setiap keputusan visual di bawah ini memuat alasan eksplisit sesuai aturan `antislop` (R-31) dan wajib diikuti tanpa pengecualian.
 
@@ -22,7 +22,7 @@ Dokumen ini menjadi sumber acuan tunggal untuk seluruh halaman dan komponen UI *
 | :--- | :--- | :--- |
 | **ENERGY** | `2` (Seimbang & Tegas) | Kontras tajam antara `forest-depths` (`#122314`), `electric-sprout` (`#68ef3f`), dan `bone-white` (`#f2f5eb`) memberi energi aplikasi harian yang segar dan modern. |
 | **RHYTHM** | `2` (Terstruktur dengan Variasi Terkendali) | Halaman utama dimulai dengan strip pencarian ringkas gelap, diikuti chip filter horizontal satu baris dan daftar kartu tempat makan yang lega; filter lanjutan disimpan dalam drawer terlipat agar daftar langsung terlihat tanpa menggulir panjang. |
-| **MOTION** | `1` (Fungsional & Tenang) | Hanya umpan balik `:hover`, `:active`, `:focus-visible`, dan transisi ringkas (`<= 150ms`) pada pembukaan modal/drawer. Dinonaktifkan penuh di bawah `prefers-reduced-motion: reduce`. Dilarang animasi berulang tanpa henti (pulse/bounce/float). |
+| **MOTION** | `2` (Halus & Bertujuan) | Transisi masuk halaman (`tt-page-enter`), reveal seksi sekali jalan saat scroll (`RevealOnScroll`), pembukaan panel Filter halus (`tt-panel-enter`), progress bar perpindahan rute (`NavigationProgressBar`), skeleton rute (`src/app/loading.tsx`), dan splash screen pembuka 1x per sesi (`PageSplash` ~1 detik, non-blocking). Seluruh gerak berhenti seketika di bawah `prefers-reduced-motion: reduce`. Dilarang animasi melayang/bounce tanpa henti pada konten utama. |
 
 ### Lima Pengungkit (*Liveliness Levers*)
 
@@ -163,7 +163,7 @@ Mengikuti skala `@theme` pemilik produk dengan hierarki visual tegas agar tidak 
 2. **Aturan Pointer Dasar CSS (R-39):** Ditetapkan sekali di `@layer base` `globals.css` dengan `:where(...)` ber-spesifisitas `0` serta pengecualian `:not(:disabled)` dan `:not([aria-disabled="true"])`.
 3. **Semantik Native & Label (R-39):** Aksi memakai `<button type="button">`, navigasi memakai `<a href>` / `<Link>`, semua input punya `<label>` terlihat atau `aria-label` eksplisit, tombol ikon saja memiliki `aria-label`.
 4. **Navigasi Keyboard & Focus Ring (R-32):** Seluruh elemen terfokus menampilkan `outline: 2px solid #1e7e00; outline-offset: 2px;` melalui `:focus-visible`. Modal dan panel lipat mendukung `Escape`.
-5. **Motion Guard (R-19, R-39):** Transisi dibatasi `<= 150ms` dan dihentikan melalui `@media (prefers-reduced-motion: reduce)`.
+5. **Motion Guard (R-19, R-39):** Transisi UI menggunakan kurva `cubic-bezier(0.22, 1, 0.36, 1)` berbasis `transform` dan `opacity` (tanpa layout thrashing) serta dihentikan penuh melalui `@media (prefers-reduced-motion: reduce)`. Splash screen berjalan maksimal 1x per sesi browser (`sessionStorage`) dan selalu `pointer-events-none`.
 
 ---
 

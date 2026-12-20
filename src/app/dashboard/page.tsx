@@ -8,6 +8,7 @@ import { PriceTrendChart } from "@/components/dashboard/PriceTrendChart";
 import { CrowdHeatmapGrid } from "@/components/places/CrowdHeatmapGrid";
 import { AppShell } from "@/components/shell/AppShell";
 import { PlusIcon, SlidersIcon } from "@/components/ui/Icons";
+import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { ErrorState, LoadingState } from "@/components/ui/StateFeedback";
 import { TEMBALANG_ZONES } from "@/lib/domain/constants";
 import type {
@@ -313,51 +314,59 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <AreaPriceChart
-          stats={areaStats}
-          loading={areaLoading}
-          error={areaError}
-          selectedZone={selectedZone}
-          onRetry={() => setAreaTick((n) => n + 1)}
-          onResetFilters={handleResetDashboardFilters}
-        />
-
-        {heatmapLoading && heatmap === null ? (
-          <LoadingState
-            minHeightClass="min-h-60"
-            message="Memuat heatmap jam ramai seluruh Tembalang..."
-            description="Mengagregasi laporan kepadatan per hari dan jam operasional (06:00 - 23:00 WIB)."
+        <RevealOnScroll>
+          <AreaPriceChart
+            stats={areaStats}
+            loading={areaLoading}
+            error={areaError}
+            selectedZone={selectedZone}
+            onRetry={() => setAreaTick((n) => n + 1)}
+            onResetFilters={handleResetDashboardFilters}
           />
-        ) : heatmapError ? (
-          <ErrorState
-            message={heatmapError}
-            onRetry={() => setHeatmapTick((n) => n + 1)}
-          />
-        ) : heatmap ? (
-          <CrowdHeatmapGrid
-            cells={heatmap.cells}
-            quietestHours={heatmap.quietestHours}
-            title="Heatmap Jam Ramai Seluruh Tembalang"
-            description="Jam berapa warung sekitar Undip Tembalang paling sepi dan paling ramai sepanjang minggu (06:00 - 23:00 WIB)?"
-          />
-        ) : null}
+        </RevealOnScroll>
 
-        <PriceTrendChart
-          trends={trends}
-          loading={trendsLoading}
-          error={trendsError}
-          onRetry={() => setTrendsTick((n) => n + 1)}
-          onResetFilters={handleResetDashboardFilters}
-        />
+        <RevealOnScroll delayMs={50}>
+          {heatmapLoading && heatmap === null ? (
+            <LoadingState
+              minHeightClass="min-h-60"
+              message="Memuat heatmap jam ramai seluruh Tembalang..."
+              description="Mengagregasi laporan kepadatan per hari dan jam operasional (06:00 - 23:00 WIB)."
+            />
+          ) : heatmapError ? (
+            <ErrorState
+              message={heatmapError}
+              onRetry={() => setHeatmapTick((n) => n + 1)}
+            />
+          ) : heatmap ? (
+            <CrowdHeatmapGrid
+              cells={heatmap.cells}
+              quietestHours={heatmap.quietestHours}
+              title="Heatmap Jam Ramai Seluruh Tembalang"
+              description="Jam berapa warung sekitar Undip Tembalang paling sepi dan paling ramai sepanjang minggu (06:00 - 23:00 WIB)?"
+            />
+          ) : null}
+        </RevealOnScroll>
 
-        <BestUnderBudget
-          maxBudget={maxBudget}
-          items={budgetItems}
-          loading={budgetLoading}
-          error={budgetError}
-          onMaxBudgetChange={setMaxBudget}
-          onRetry={() => setBudgetTick((n) => n + 1)}
-        />
+        <RevealOnScroll delayMs={60}>
+          <PriceTrendChart
+            trends={trends}
+            loading={trendsLoading}
+            error={trendsError}
+            onRetry={() => setTrendsTick((n) => n + 1)}
+            onResetFilters={handleResetDashboardFilters}
+          />
+        </RevealOnScroll>
+
+        <RevealOnScroll delayMs={60}>
+          <BestUnderBudget
+            maxBudget={maxBudget}
+            items={budgetItems}
+            loading={budgetLoading}
+            error={budgetError}
+            onMaxBudgetChange={setMaxBudget}
+            onRetry={() => setBudgetTick((n) => n + 1)}
+          />
+        </RevealOnScroll>
       </div>
     </AppShell>
   );

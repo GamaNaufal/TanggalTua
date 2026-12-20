@@ -16,7 +16,7 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
 
     expect(designMd).toContain("ENERGY 2");
     expect(designMd).toContain("RHYTHM 2");
-    expect(designMd).toContain("MOTION 1");
+    expect(designMd).toContain("MOTION 2");
     expect(designMd).toContain("#122314");
     expect(designMd).toContain("#273f2b");
     expect(designMd).toContain("#68ef3f");

@@ -9,6 +9,7 @@ import {
 } from "@/components/places/PlaceFilters";
 import { useTembalangLocation } from "@/components/places/placePresentation";
 import { AppShell } from "@/components/shell/AppShell";
+import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import {
   EmptyState,
   ErrorState,
@@ -217,13 +218,17 @@ export default function HomePage() {
             onAction={handleResetFilters}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {places.map((place) => (
-              <PlaceCard
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {places.map((place, idx) => (
+              <RevealOnScroll
                 key={place.id}
-                place={place}
-                referenceTimeMs={fetchedAtMs}
-              />
+                delayMs={idx < 6 ? idx * 45 : 0}
+              >
+                <PlaceCard
+                  place={place}
+                  referenceTimeMs={fetchedAtMs}
+                />
+              </RevealOnScroll>
             ))}
           </div>
         )}

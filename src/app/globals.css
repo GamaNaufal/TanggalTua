@@ -110,6 +110,8 @@
 
   --shadow-card-hover: 0 4px 14px rgba(18, 35, 20, 0.08);
   --shadow-sheet: 0 10px 28px rgba(18, 35, 20, 0.14);
+
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -123,6 +125,7 @@
     background-color: var(--color-surface-muted);
     color: var(--color-ink);
     scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
   }
 
   body {
@@ -219,9 +222,118 @@
   border-color: var(--color-border);
 }
 
+@keyframes tt-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tt-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tt-splash-progress {
+  0% {
+    transform: scaleX(0.08);
+  }
+  55% {
+    transform: scaleX(0.72);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tt-nav-progress {
+  0% {
+    transform: scaleX(0.15);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(0.88);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes tt-skeleton-shimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+.tt-page-enter {
+  animation: tt-fade-up 340ms var(--ease-smooth) both;
+}
+
+.tt-fade-up {
+  animation: tt-fade-up 380ms var(--ease-smooth) both;
+}
+
+.tt-panel-enter {
+  transform-origin: top center;
+  animation: tt-panel-enter 220ms var(--ease-smooth) both;
+}
+
+.tt-splash-bar {
+  transform-origin: left center;
+  animation: tt-splash-progress 760ms var(--ease-smooth) forwards;
+}
+
+.tt-nav-bar {
+  transform-origin: left center;
+  animation: tt-nav-progress 420ms var(--ease-smooth) forwards;
+}
+
+.tt-skeleton {
+  animation: tt-skeleton-shimmer 1.1s ease-in-out infinite;
+}
+
+.tt-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 420ms var(--ease-smooth),
+    transform 420ms var(--ease-smooth);
+  will-change: opacity, transform;
+}
+
+.tt-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .tt-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 
   *,

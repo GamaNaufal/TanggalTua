@@ -503,7 +503,7 @@ export function AppShell({
 
       <main
         id="main-content"
-        className={`flex-1 w-full mx-auto px-4 sm:px-6 pt-5 ${
+        className={`flex-1 w-full mx-auto px-4 sm:px-6 pt-5 tt-page-enter ${
           noPaddingBottom ? "pb-6" : "pb-28 md:pb-10"
         } ${widthClass}`}
       >

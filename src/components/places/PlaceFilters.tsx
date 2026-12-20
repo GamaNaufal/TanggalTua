@@ -134,7 +134,7 @@ export function PlaceFilters({
       aria-label="Filter dan pencarian tempat makan"
       className="space-y-3"
     >
-      <div className="bg-forest-depths rounded-[28px] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+      <div className="bg-forest-depths rounded-[28px] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center tt-fade-up">
         <div className="lg:col-span-8 space-y-5">
           <div className="space-y-2.5">
             <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.75rem)] font-bold tracking-[-0.03em] text-pure-white leading-[1.08]">
@@ -321,7 +321,7 @@ export function PlaceFilters({
           id="advanced-filters-panel"
           role="region"
           aria-label="Filter lanjutan tempat makan"
-          className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sheet space-y-4"
+          className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sheet space-y-4 tt-panel-enter"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-ink">Filter Lanjutan</h2>
