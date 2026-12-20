@@ -112,8 +112,8 @@ describe("Task 10: Place Detail (/tempat/[id]), <30s Quick Price Modal, Heatmap,
       expect(screen.getByRole("heading", { name: /Warteg Bahari Jaya Banjarsari/i })).toBeInTheDocument()
     );
 
-    // p01 has 3 reviews -> scored VfM
-    expect(screen.getByText(/VfM/i)).toBeInTheDocument();
+    // p01 has 3 reviews -> scored Worth It
+    expect(screen.getByText("Worth It")).toBeInTheDocument();
     expect(screen.getByText(/\/100/)).toBeInTheDocument();
     expect(screen.getByText(/Jam Paling Sepi/i)).toBeInTheDocument();
 
@@ -486,7 +486,7 @@ describe("Task 10: Place Detail (/tempat/[id]), <30s Quick Price Modal, Heatmap,
     expect(screen.getByText("Belum ada harga aktif")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Sudah ada 4 ulasan, namun belum ada harga menu aktif untuk menghitung skor Value for Money."
+        "Sudah ada 4 ulasan, namun belum ada harga menu aktif untuk menghitung skor Worth It."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/Baru \(4\/3 ulasan\)/i)).not.toBeInTheDocument();

@@ -507,7 +507,7 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
       {isInitialLoading ? (
         <LoadingState
           message="Memuat detail tempat makan..."
-          description="Mengambil daftar menu, skor Value for Money, pola kepadatan, dan ulasan mahasiswa."
+          description="Mengambil daftar menu, skor Worth It, pola kepadatan, dan ulasan mahasiswa."
         />
       ) : error ? (
         <ErrorState
@@ -668,18 +668,18 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <aside className="lg:col-span-4 lg:order-2 space-y-4">
               <section
-                aria-label="Ringkasan Skor Value for Money"
+                aria-label="Ringkasan Skor Worth It"
                 className="bg-surface border border-border rounded-xl p-4 sm:p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-ink-muted">
-                      Skor Value for Money
+                      Skor Worth It (Harga &amp; Porsi)
                     </p>
                     {vfm?.status === "scored" ? (
                       <p className="mt-1 flex items-baseline gap-1.5">
                         <span className="text-xs font-bold text-status-sepi">
-                          VfM
+                          Worth It
                         </span>
                         <span className="text-2xl font-bold font-mono tabular-nums text-ink">
                           {vfm.score}/100
@@ -718,8 +718,8 @@ export function PlaceDetailClient({ placeId }: PlaceDetailClientProps) {
                 {vfm && vfm.status !== "scored" ? (
                   <p className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-ink-muted leading-relaxed">
                     {vfm.status === "insufficient-reviews"
-                      ? `Skor Value for Money baru ditampilkan secara numerik setelah minimal ${VFM_CONFIG.minReviews} ulasan aktif terkumpul.`
-                      : `Sudah ada ${detail.reviewCount} ulasan, namun belum ada harga menu aktif untuk menghitung skor Value for Money.`}
+                      ? `Skor Worth It baru ditampilkan secara numerik setelah minimal ${VFM_CONFIG.minReviews} ulasan aktif terkumpul.`
+                      : `Sudah ada ${detail.reviewCount} ulasan, namun belum ada harga menu aktif untuk menghitung skor Worth It.`}
                   </p>
                 ) : null}
 

@@ -54,7 +54,7 @@ export function PlaceCard({ place, referenceTimeMs }: PlaceCardProps) {
                     : "bg-brand-soft text-status-sepi"
                 }`}
               >
-                <span>VfM</span>
+                <span>Worth It</span>
                 <span className="font-mono tabular-nums">
                   {vfm.score}/100
                 </span>

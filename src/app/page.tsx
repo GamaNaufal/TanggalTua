@@ -203,7 +203,7 @@ export default function HomePage() {
         {loading && places === null ? (
           <LoadingState
             message="Memuat daftar warung di sekitar Tembalang..."
-            description="Menghitung jarak, skor Value for Money, dan status kepadatan terbaru."
+            description="Menghitung jarak, skor Worth It, dan status kepadatan terbaru."
           />
         ) : error ? (
           <ErrorState

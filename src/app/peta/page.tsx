@@ -96,8 +96,8 @@ export default function PetaPage() {
               </span>
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">
-              Ketuk pin berwarna untuk melihat harga termurah, skor Value for
-              Money, dan kepadatan terkini di sekitar Undip Tembalang.
+              Ketuk pin berwarna untuk melihat harga termurah, skor Worth It,
+              dan kepadatan terkini di sekitar Undip Tembalang.
             </p>
           </div>
 

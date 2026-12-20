@@ -34,7 +34,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "TanggalTua | Cari Makan Murah & Sepi di Undip Tembalang",
   description:
-    "Direktori tempat makan hemat, skor Value for Money, peta harga kawasan, dan laporan kepadatan di sekitar kampus Undip Tembalang.",
+    "Direktori tempat makan hemat, skor Worth It (harga dan porsi), peta harga kawasan, dan laporan kepadatan di sekitar kampus Undip Tembalang.",
 };
 
 export default function RootLayout({

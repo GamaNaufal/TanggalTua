@@ -80,8 +80,8 @@ export function BestUnderBudget({
             <span>Makan Terbaik di Bawah Rp {maxBudget.toLocaleString("id-ID")}</span>
           </h2>
           <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
-            Kombinasi menu utama dan tempat makan mana yang memberi nilai Value
-            for Money tertinggi di bawah batas budget ini?
+            Kombinasi menu utama dan tempat makan mana yang paling worth it di
+            bawah batas budget ini?
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export function BestUnderBudget({
         <LoadingState
           minHeightClass="min-h-44"
           message="Menyusun rekomendasi makan terbaik..."
-          description="Mengurutkan menu utama yang sesuai batas budget berdasarkan skor Value for Money."
+          description="Mengurutkan menu utama yang sesuai batas budget berdasarkan skor Worth It."
         />
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} />
@@ -207,7 +207,7 @@ export function BestUnderBudget({
                             : "bg-brand-soft text-status-sepi"
                         }`}
                       >
-                        <span>VfM</span>
+                        <span>Worth It</span>
                         <span className="font-mono tabular-nums font-bold">
                           {vfm.score}/100
                         </span>

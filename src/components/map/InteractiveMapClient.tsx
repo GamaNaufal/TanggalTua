@@ -227,7 +227,7 @@ export function InteractiveMapClient({
                       : "bg-brand-soft text-status-sepi"
                   }`}
                 >
-                  <span>VfM</span>
+                  <span>Worth It</span>
                   <span className="font-mono tabular-nums font-bold">
                     {selectedVfm.score}/100
                   </span>

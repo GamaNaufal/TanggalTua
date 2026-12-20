@@ -47,7 +47,7 @@ export const DISTANCE_OPTIONS: readonly { label: string; value: string }[] = [
 ] as const;
 
 export const SORT_OPTIONS: readonly { label: string; value: PlaceSortBy }[] = [
-  { label: "Skor VfM Tertinggi", value: "vfm" },
+  { label: "Paling Worth It", value: "vfm" },
   { label: "Harga Termurah", value: "cheapest" },
   { label: "Terdekat", value: "nearest" },
   { label: "Rating Porsi Tertinggi", value: "portion" },
@@ -145,8 +145,8 @@ export function PlaceFilters({
               di Tembalang.
             </h1>
             <p className="text-sm sm:text-base text-mist-green leading-relaxed max-w-xl">
-              Bandingkan harga menu utama, skor Value for Money, dan laporan
-              kepadatan komunitas di sekitar kampus Undip.
+              Bandingkan harga menu utama, skor Worth It (harga dan porsi), dan
+              laporan kepadatan komunitas di sekitar kampus Undip.
             </p>
           </div>
 

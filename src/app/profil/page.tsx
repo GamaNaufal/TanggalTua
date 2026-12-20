@@ -704,7 +704,7 @@ export default function ProfilePage() {
                   {contributions.reviews.length === 0 ? (
                     <EmptyState
                       title="Belum ada ulasan"
-                      description="Bagikan penilaian porsi, rasa, dan kebersihan warung agar skor Value for Money makin akurat untuk mahasiswa Tembalang."
+                      description="Bagikan penilaian porsi, rasa, dan kebersihan warung agar skor Worth It makin akurat untuk mahasiswa Tembalang."
                       actionLabel="Jelajah Tempat Makan"
                       actionHref="/"
                       icon={<BowlIcon size={22} />}
