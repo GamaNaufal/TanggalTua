@@ -22,7 +22,7 @@ export function PlaceCard({ place, referenceTimeMs }: PlaceCardProps) {
   return (
     <article
       data-testid="place-card"
-      className="bg-surface border border-border rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-pale-fern hover:shadow-card-hover hover:-translate-y-0.5 transition-[transform,box-shadow,border-color] duration-200 ease-out"
+      className="bg-surface border border-border rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-pale-fern hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out transform-gpu"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">

@@ -17,16 +17,15 @@ export interface SlidingNavItem {
   Icon: ComponentType<IconProps>;
 }
 
-interface PillRect {
-  x: number;
-  width: number;
+interface PillInsets {
+  left: number;
+  right: number;
   href: string;
 }
 
-// Persist last measured pill geometry across Next.js App Router mounts so the
-// active indicator glides smoothly from the previous tab instead of snapping.
-let lastDesktopPill: PillRect | null = null;
-let lastMobilePill: PillRect | null = null;
+// Keep last pill insets across renders/remounts as a graceful fallback.
+let lastDesktopPill: PillInsets | null = null;
+let lastMobilePill: PillInsets | null = null;
 
 function useSlidingIndicator(
   activeHref: string,
@@ -37,7 +36,7 @@ function useSlidingIndicator(
   const itemRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const cachedRef = isMobile ? lastMobilePill : lastDesktopPill;
 
-  const [pill, setPill] = useState<PillRect | null>(() => cachedRef);
+  const [pill, setPill] = useState<PillInsets | null>(() => cachedRef);
   const [animate, setAnimate] = useState<boolean>(false);
 
   const setItemRef = useCallback(
@@ -65,9 +64,24 @@ function useSlidingIndicator(
         return;
       }
 
-      const next: PillRect = {
-        x: Math.round((itemRect.left - containerRect.left) * 10) / 10,
-        width: Math.round(itemRect.width * 10) / 10,
+      let left = itemRect.left - containerRect.left;
+      let width = itemRect.width;
+
+      if (isMobile) {
+        const compactWidth = Math.max(48, Math.min(64, width - 16));
+        left = left + (width - compactWidth) / 2;
+        width = compactWidth;
+      }
+
+      const roundedLeft = Math.max(0, Math.round(left * 10) / 10);
+      const roundedRight = Math.max(
+        0,
+        Math.round((containerRect.width - (left + width)) * 10) / 10
+      );
+
+      const next: PillInsets = {
+        left: roundedLeft,
+        right: roundedRight,
         href: targetHref,
       };
 
@@ -86,7 +100,6 @@ function useSlidingIndicator(
   useLayoutEffect(() => {
     const prev = isMobile ? lastMobilePill : lastDesktopPill;
     if (prev && prev.href !== activeHref) {
-      // Paint from previous tab position first, then transition smoothly to target.
       const rafId = window.requestAnimationFrame(() => {
         measureAndMove(activeHref, true);
       });
@@ -103,8 +116,19 @@ function useSlidingIndicator(
       measureAndMove(activeHref, false);
     };
     window.addEventListener("resize", handleResize);
+
+    const container = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        measureAndMove(activeHref, false);
+      });
+      observer.observe(container);
+    }
+
     return () => {
       window.removeEventListener("resize", handleResize);
+      observer?.disconnect();
     };
   }, [activeHref, measureAndMove]);
 
@@ -141,7 +165,7 @@ export function DesktopSlidingNav({
     false
   );
 
-  const hasMeasuredPill = pill !== null && pill.width > 0;
+  const hasMeasuredPill = pill !== null;
 
   return (
     <nav
@@ -153,12 +177,11 @@ export function DesktopSlidingNav({
           <span
             data-testid="desktop-sliding-pill"
             aria-hidden="true"
-            className={`absolute top-0 bottom-0 left-0 rounded-full bg-forest-depths pointer-events-none ${
+            className={`absolute inset-0 bg-forest-depths pointer-events-none ${
               animate ? "tt-sliding-pill" : ""
             }`}
             style={{
-              width: `${pill.width}px`,
-              transform: `translate3d(${pill.x}px, 0, 0)`,
+              clipPath: `inset(0px ${pill.right}px 0px ${pill.left}px round 9999px)`,
             }}
           />
         ) : null}
@@ -231,7 +254,7 @@ export function MobileSlidingNav({
     true
   );
 
-  const hasMeasuredPill = pill !== null && pill.width > 0;
+  const hasMeasuredPill = pill !== null;
 
   return (
     <nav
@@ -246,15 +269,11 @@ export function MobileSlidingNav({
           <span
             data-testid="mobile-sliding-pill"
             aria-hidden="true"
-            className={`absolute top-1.5 left-0 h-7 rounded-full bg-forest-depths pointer-events-none ${
+            className={`absolute top-1.5 inset-x-0 h-7 bg-forest-depths pointer-events-none ${
               animate ? "tt-sliding-pill" : ""
             }`}
             style={{
-              width: `${Math.max(48, Math.min(64, pill.width - 16))}px`,
-              transform: `translate3d(${
-                pill.x +
-                (pill.width - Math.max(48, Math.min(64, pill.width - 16))) / 2
-              }px, 0, 0)`,
+              clipPath: `inset(0px ${pill.right}px 0px ${pill.left}px round 9999px)`,
             }}
           />
         ) : null}
