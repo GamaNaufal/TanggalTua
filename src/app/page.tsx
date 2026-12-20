@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlaceCard } from "@/components/places/PlaceCard";
-import { PlaceFilters } from "@/components/places/PlaceFilters";
+import {
+  PlaceFilters,
+  getDisplayPrice,
+  type HeroSummaryStats,
+} from "@/components/places/PlaceFilters";
 import { useTembalangLocation } from "@/components/places/placePresentation";
 import { AppShell } from "@/components/shell/AppShell";
 import {
@@ -49,6 +53,28 @@ export default function HomePage() {
     }),
     [filters, userCoords]
   );
+
+  const heroStats = useMemo<HeroSummaryStats | null>(() => {
+    if (places === null) {
+      return null;
+    }
+    let cheapestPrice: number | null = null;
+    let quietCount = 0;
+    for (const place of places) {
+      const price = getDisplayPrice(place);
+      if (price !== null && (cheapestPrice === null || price < cheapestPrice)) {
+        cheapestPrice = price;
+      }
+      if (place.currentCrowd.level === "sepi") {
+        quietCount += 1;
+      }
+    }
+    return {
+      totalPlaces: places.length,
+      cheapestPrice,
+      quietCount,
+    };
+  }, [places]);
 
   const hasActiveFilters = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
@@ -147,6 +173,7 @@ export default function HomePage() {
           }
           gpsStatus={gpsStatus}
           gpsMessage={gpsMessage}
+          heroStats={heroStats}
           onFiltersChange={handleFiltersChange}
           onCustomBudgetChange={handleCustomBudgetChange}
           onSelectBudgetPreset={handleSelectBudgetPreset}

@@ -17,7 +17,19 @@ import type {
   PlaceSortBy,
   TembalangZone,
 } from "@/lib/domain/types";
-import type { GpsStatus } from "./placePresentation";
+import {
+  formatRupiah,
+  getDisplayPrice,
+  type GpsStatus,
+} from "./placePresentation";
+
+export interface HeroSummaryStats {
+  totalPlaces: number;
+  cheapestPrice: number | null;
+  quietCount: number;
+}
+
+export { getDisplayPrice };
 
 export const BUDGET_PRESETS: readonly { label: string; value: number | null }[] = [
   { label: "Semua", value: null },
@@ -47,6 +59,7 @@ export interface PlaceFiltersProps {
   hasActiveFilters: boolean;
   gpsStatus: GpsStatus;
   gpsMessage: string;
+  heroStats?: HeroSummaryStats | null;
   onFiltersChange: (patch: Partial<PlaceFilterInput>) => void;
   onCustomBudgetChange: (raw: string) => void;
   onSelectBudgetPreset: (value: number | null) => void;
@@ -88,6 +101,7 @@ export function PlaceFilters({
   hasActiveFilters,
   gpsStatus,
   gpsMessage,
+  heroStats = null,
   onFiltersChange,
   onCustomBudgetChange,
   onSelectBudgetPreset,
@@ -120,47 +134,50 @@ export function PlaceFilters({
       aria-label="Filter dan pencarian tempat makan"
       className="space-y-3"
     >
-      <div className="bg-forest-depths rounded-3xl p-4 sm:p-6 space-y-4">
-        <div className="space-y-1.5">
-          <h1 className="text-[clamp(1.375rem,1.15rem+0.9vw,1.875rem)] font-bold tracking-tight text-pure-white leading-tight">
-            TanggalTua: Makan Murah &amp; Sepi di Tembalang
-          </h1>
-          <p className="text-sm text-mist-green leading-relaxed max-w-2xl">
-            Bandingkan harga menu utama, skor Value for Money, dan laporan
-            kepadatan terbaru di sekitar kampus Undip.
-          </p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label
-            htmlFor="place-search"
-            className="block text-xs font-medium text-sprout-wash"
-          >
-            Cari tempat atau menu
-          </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted">
-              <SearchIcon size={18} />
-            </span>
-            <input
-              id="place-search"
-              type="search"
-              value={filters.search ?? ""}
-              onChange={(e) => onFiltersChange({ search: e.target.value })}
-              placeholder="Cari warteg, ayam geprek, atau kawasan..."
-              className="w-full min-h-12 pl-11 pr-4 py-2.5 rounded-full border border-pure-white bg-pure-white text-sm text-ink placeholder:text-ink-muted"
-            />
+      <div className="bg-forest-depths rounded-[28px] p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        <div className="lg:col-span-8 space-y-5">
+          <div className="space-y-2.5">
+            <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.75rem)] font-bold tracking-[-0.03em] text-pure-white leading-[1.08]">
+              TanggalTua: makan hemat,{" "}
+              <span className="font-serif italic font-normal text-electric-sprout tracking-normal">
+                tanpa antre
+              </span>{" "}
+              di Tembalang.
+            </h1>
+            <p className="text-sm sm:text-base text-mist-green leading-relaxed max-w-xl">
+              Bandingkan harga menu utama, skor Value for Money, dan laporan
+              kepadatan komunitas di sekitar kampus Undip.
+            </p>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
-          <p className="text-xs text-mist-green leading-relaxed">{gpsMessage}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-2 max-w-xl">
+            <label
+              htmlFor="place-search"
+              className="block text-xs font-medium text-sprout-wash"
+            >
+              Cari tempat atau menu
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted">
+                <SearchIcon size={18} />
+              </span>
+              <input
+                id="place-search"
+                type="search"
+                value={filters.search ?? ""}
+                onChange={(e) => onFiltersChange({ search: e.target.value })}
+                placeholder="Cari warteg, ayam geprek, atau kawasan..."
+                className="w-full min-h-12 pl-11 pr-4 py-3 rounded-full border border-pure-white bg-pure-white text-sm text-ink placeholder:text-ink-muted"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               disabled={gpsStatus === "requesting"}
               onClick={onRequestGps}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-full border text-xs font-bold transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-full border text-xs font-bold transition-colors shrink-0 ${
                 gpsStatus === "gps"
                   ? "bg-brand border-brand text-forest-depths"
                   : "bg-moss-shadow border-pale-fern/40 text-pure-white hover:bg-brand hover:border-brand hover:text-forest-depths"
@@ -176,13 +193,51 @@ export function PlaceFilters({
               <button
                 type="button"
                 onClick={onResetGps}
-                className="inline-flex items-center justify-center min-h-11 px-3.5 py-2 rounded-full border border-pale-fern/40 bg-moss-shadow text-pure-white text-xs font-medium hover:bg-pure-white hover:text-forest-depths transition-colors"
+                className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-full border border-pale-fern/40 bg-moss-shadow text-pure-white text-xs font-medium hover:bg-pure-white hover:text-forest-depths transition-colors shrink-0"
               >
                 Pakai Bundaran Undip
               </button>
             ) : null}
+
+            <p className="text-xs text-mist-green leading-relaxed">{gpsMessage}</p>
           </div>
         </div>
+
+        <aside
+          aria-label="Ringkasan data saat ini"
+          className="lg:col-span-4 rounded-2xl bg-moss-shadow border border-pale-fern/25 p-5 grid grid-cols-3 lg:grid-cols-1 gap-4"
+        >
+          <div className="space-y-0.5 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
+            <p className="text-[11px] font-medium text-mist-green">
+              Warung tampil
+            </p>
+            <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-pure-white">
+              {heroStats ? heroStats.totalPlaces : "..."}
+            </p>
+          </div>
+
+          <div className="space-y-0.5 lg:pb-3.5 lg:border-b lg:border-pale-fern/20">
+            <p className="text-[11px] font-medium text-mist-green">
+              Harga termurah
+            </p>
+            <p className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-electric-sprout">
+              {heroStats === null
+                ? "..."
+                : heroStats.cheapestPrice !== null
+                  ? formatRupiah(heroStats.cheapestPrice)
+                  : "-"}
+            </p>
+          </div>
+
+          <div className="space-y-0.5">
+            <p className="text-[11px] font-medium text-mist-green">
+              Sepi sekarang
+            </p>
+            <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-pure-white">
+              {heroStats ? heroStats.quietCount : "..."}
+            </p>
+          </div>
+        </aside>
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">

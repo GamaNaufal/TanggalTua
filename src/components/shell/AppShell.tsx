@@ -207,8 +207,8 @@ export function AppShell({
         Lewati ke konten utama
       </a>
 
-      <header className="sticky top-0 z-30 bg-surface border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-30 bg-surface-muted/95 border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-5 min-w-0">
             <Link
               href="/"
@@ -218,7 +218,7 @@ export function AppShell({
                 <BowlIcon size={19} />
               </span>
               <span className="flex flex-col leading-tight">
-                <span className="font-bold text-base tracking-tight text-ink">
+                <span className="font-bold text-[17px] tracking-tight text-ink">
                   TanggalTua
                 </span>
                 <span className="hidden lg:inline text-[11px] font-medium text-ink-muted">
@@ -229,7 +229,7 @@ export function AppShell({
 
             <nav
               aria-label="Navigasi utama desktop"
-              className="hidden md:flex items-center gap-1"
+              className="hidden md:flex items-center gap-1 rounded-full bg-surface border border-border p-1"
             >
               {desktopNavItems.map(({ href, label, Icon }) => {
                 const active = isRouteActive(currentPath, href);
@@ -238,13 +238,16 @@ export function AppShell({
                     key={href}
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full text-sm transition-colors ${
+                    className={`relative inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full text-sm transition-colors ${
                       active
-                        ? "bg-brand-soft text-ink font-semibold"
+                        ? "bg-forest-depths text-pure-white font-semibold"
                         : "text-ink-muted hover:text-ink hover:bg-surface-muted font-medium"
                     }`}
                   >
-                    <Icon size={17} className={active ? "text-brand-ink" : undefined} />
+                    <Icon
+                      size={16}
+                      className={active ? "text-electric-sprout" : undefined}
+                    />
                     <span>{label}</span>
                   </Link>
                 );
@@ -256,10 +259,10 @@ export function AppShell({
             <Link
               href="/usul-tempat"
               aria-label="+ Usul Tempat"
-              className={`hidden md:inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${
+              className={`hidden md:inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-sm font-medium transition-colors shrink-0 ${
                 isRouteActive(currentPath, "/usul-tempat")
                   ? "bg-brand-soft border-brand-ink text-ink font-semibold"
-                  : "bg-surface border-border-strong text-ink hover:bg-surface-muted"
+                  : "bg-surface border-border-strong text-ink hover:bg-brand-soft"
               }`}
             >
               <PlusIcon size={16} />
@@ -373,7 +376,7 @@ export function AppShell({
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors shrink-0"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-full bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover active:bg-brand-hover transition-colors shrink-0"
               >
                 Masuk
               </Link>

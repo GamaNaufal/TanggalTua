@@ -111,8 +111,10 @@ Palet inti berasal langsung dari `@theme` yang ditetapkan pemilik produk (R-29, 
 
 1. **`Plus Jakarta Sans` (`--font-sans`, bobot 400, 500, 600, 700):**
    - **Alasan:** Dimuat langsung via Google Fonts tanpa lisensi berbayar; proporsi geometris hangatnya sangat tajam untuk nama warung, harga, dan filter di layar Android `360px`.
-   - **Alias Tema (`@theme`):** Variabel `--font-ozik`, `--font-aeonik`, dan `--font-instrument-serif` tetap didefinisikan sebagai fallback siap pakai apabila pemilik proyek menambahkan file `.woff2` lokal `Ozik` / `Aeonik` di masa depan.
-2. **`JetBrains Mono` (`--font-mono`, bobot 500, 600, 700):**
+   - **Alias Tema (`@theme`):** Variabel `--font-ozik` dan `--font-aeonik` tetap didefinisikan sebagai fallback siap pakai apabila pemilik proyek menambahkan file `.woff2` lokal `Ozik` / `Aeonik` di masa depan.
+2. **`Instrument Serif` (`--font-serif`, bobot 400 normal & italic):**
+   - **Alasan:** Dimuat langsung via Google Fonts untuk aksen editorial singkat pada judul utama (`h1`) berpasangan dengan sans geometris tegas, mengikuti gaya editorial SaaS referensi `tomorro.com`.
+3. **`JetBrains Mono` (`--font-mono`, bobot 500, 600, 700):**
    - **Alasan:** Dipakai **secara ketat hanya untuk data numerik** (`Rp 12.000`, `88/100`, `420 m`, angka jam heatmap, dan metrik tabel) dengan `font-variant-numeric: tabular-nums`.
    - **Larangan (R-06):** Dilarang memakai monospace untuk judul halaman (`h1`, `h2`) atau estetika terminal.
 

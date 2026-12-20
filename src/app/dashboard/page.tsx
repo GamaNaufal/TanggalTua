@@ -213,8 +213,11 @@ export default function DashboardPage() {
       <div className="space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5 min-w-0">
-            <h1 className="text-[clamp(1.375rem,1.2rem+0.8vw,1.75rem)] font-bold tracking-tight text-ink">
-              Dashboard Analitik Kuliner Tembalang
+            <h1 className="text-[clamp(1.5rem,1.2rem+1.1vw,2.125rem)] font-bold tracking-[-0.025em] text-ink leading-tight">
+              Dashboard Analitik{" "}
+              <span className="font-serif italic font-normal text-brand-ink tracking-normal">
+                Kuliner Tembalang
+              </span>
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed max-w-2xl">
               Pantau perbandingan harga antar kawasan, jam makan paling sepi,
@@ -225,7 +228,7 @@ export default function DashboardPage() {
 
           <Link
             href="/usul-tempat"
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-5 py-2.5 rounded-full bg-brand text-forest-depths text-sm font-bold hover:bg-brand-hover transition-colors shrink-0"
           >
             <PlusIcon size={16} />
             <span>Usulkan Tempat Makan</span>
@@ -234,7 +237,7 @@ export default function DashboardPage() {
 
         <section
           aria-label="Filter dashboard analitik"
-          className="bg-surface border border-border rounded-2xl p-4 sm:p-5 space-y-3"
+          className="bg-surface border border-border rounded-3xl p-4 sm:p-6 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 text-sm font-bold text-ink">

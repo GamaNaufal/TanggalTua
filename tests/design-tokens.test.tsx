@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/font/google", () => ({
   Plus_Jakarta_Sans: () => ({ variable: "--font-plus-jakarta-sans" }),
+  Instrument_Serif: () => ({ variable: "--font-instrument-serif" }),
   JetBrains_Mono: () => ({ variable: "--font-jetbrains-mono" }),
 }));
 
@@ -31,6 +32,7 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
     expect(designMd).toContain("#9a5b00");
     expect(designMd).toContain("#b42318");
     expect(designMd).toContain("Plus Jakarta Sans");
+    expect(designMd).toContain("Instrument Serif");
     expect(designMd).toContain("JetBrains Mono");
     expect(designMd).toContain("44px");
     expect(designMd).toMatch(/gradien dekoratif/i);
@@ -98,6 +100,7 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
 
     const layoutSource = fs.readFileSync(path.resolve("src/app/layout.tsx"), "utf8");
     expect(layoutSource).toContain("Plus_Jakarta_Sans");
+    expect(layoutSource).toContain("Instrument_Serif");
     expect(layoutSource).toContain("JetBrains_Mono");
 
     const html = renderToStaticMarkup(
@@ -108,6 +111,7 @@ describe("Task 2: Design System & CSS Theme Tokens", () => {
 
     expect(html).toContain('lang="id"');
     expect(html).toContain("--font-plus-jakarta-sans");
+    expect(html).toContain("--font-instrument-serif");
     expect(html).toContain("--font-jetbrains-mono");
     expect(html).toContain("Konten");
   });
