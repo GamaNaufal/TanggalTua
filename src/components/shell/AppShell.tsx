@@ -205,8 +205,8 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
       </a>
 
       <header className="sticky top-0 z-30 bg-surface-muted/95 border-b border-border">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 lg:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-3 xl:gap-5 min-w-0">
             <Link
               href="/"
               className="inline-flex items-center gap-2 sm:gap-2.5 min-h-11 pr-1 rounded-xl text-ink hover:text-brand-ink transition-colors shrink-0"
@@ -218,7 +218,7 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
                 <span className="font-bold text-[15px] sm:text-[17px] tracking-tight text-ink whitespace-nowrap">
                   TanggalTua
                 </span>
-                <span className="hidden lg:inline text-[11px] font-medium text-ink-muted">
+                <span className="hidden xl:inline text-[11px] font-medium text-ink-muted whitespace-nowrap">
                   Undip Tembalang
                 </span>
               </span>
@@ -231,34 +231,37 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 min-w-0">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             <Link
               href="/usul-tempat"
               aria-label="+ Usul Tempat"
-              className={`hidden md:inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-sm font-medium transition-colors shrink-0 ${
+              className={`hidden lg:inline-flex items-center gap-1.5 min-h-11 px-3.5 xl:px-4 rounded-full border text-sm font-medium transition-colors shrink-0 whitespace-nowrap ${
                 isRouteActive(currentPath, "/usul-tempat")
                   ? "bg-brand-soft border-brand-ink text-ink font-semibold"
                   : "bg-surface border-border-strong text-ink hover:bg-brand-soft"
               }`}
             >
               <PlusIcon size={16} />
-              <span>Usul Tempat</span>
+              <span className="hidden xl:inline">Usul Tempat</span>
+              <span className="xl:hidden">Usul</span>
             </Link>
 
             {isMockMode ? (
-              <div className="relative hidden md:block" ref={simContainerRef}>
+              <div className="relative hidden lg:block" ref={simContainerRef}>
                 <button
                   ref={simTriggerRef}
                   type="button"
+                  aria-label="Simulasi Fase 1"
                   aria-expanded={simMenuOpen}
                   aria-controls="desktop-sim-panel"
                   onClick={() => {
                     setSimMenuOpen((prev) => !prev);
                     setActionMessage(null);
                   }}
-                  className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-border-strong bg-surface text-ink text-xs font-medium hover:bg-surface-muted transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-full border border-border-strong bg-surface text-ink text-xs font-medium hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>Simulasi Fase 1</span>
+                  <span className="hidden xl:inline">Simulasi Fase 1</span>
+                  <span className="xl:hidden">Demo</span>
                   <ChevronDownIcon size={15} />
                 </button>
 
@@ -341,7 +344,7 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
               <Link
                 href="/profil"
                 aria-label={user.email}
-                className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 sm:px-3.5 rounded-full border border-border-strong bg-surface text-ink text-xs sm:text-sm font-medium hover:bg-surface-muted transition-colors sm:max-w-[200px] shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-2.5 sm:px-3.5 rounded-full border border-border-strong bg-surface text-ink text-xs sm:text-sm font-medium hover:bg-surface-muted transition-colors sm:max-w-[160px] xl:max-w-[200px] shrink-0"
               >
                 {user.role === "admin" ? (
                   <ShieldIcon size={16} className="text-status-sepi shrink-0" />
@@ -368,7 +371,7 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
                 setMobileMenuOpen((prev) => !prev);
                 setActionMessage(null);
               }}
-              className="md:hidden inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-3 rounded-full border border-border-strong bg-surface text-ink text-xs font-semibold hover:bg-surface-muted transition-colors shrink-0"
+              className="lg:hidden inline-flex items-center justify-center gap-1 min-h-11 min-w-11 px-3 rounded-full border border-border-strong bg-surface text-ink text-xs font-semibold hover:bg-surface-muted transition-colors shrink-0 whitespace-nowrap"
             >
               {mobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
               <span>Menu</span>
@@ -380,7 +383,7 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
           <div
             role="dialog"
             aria-label="Menu tambahan seluler"
-            className="md:hidden border-t border-border bg-surface px-4 py-3 shadow-sheet space-y-3"
+            className="lg:hidden border-t border-border bg-surface px-4 py-3 shadow-sheet space-y-3"
           >
             <div className="flex flex-col gap-2">
               {user ? (
@@ -494,8 +497,8 @@ function AppChromeLayout({ children }: { children: ReactNode }) {
 
       {children}
 
-      <footer className="hidden md:block border-t border-border bg-surface py-4 px-6">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+      <footer className="hidden lg:block border-t border-border bg-surface py-4 px-6">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <p>
             TanggalTua · Papan Harga &amp; Kepadatan Tempat Makan Sekitar Undip
             Tembalang
@@ -542,7 +545,7 @@ export function AppShell({
     <main
       id="main-content"
       className={`flex-1 w-full mx-auto px-4 sm:px-6 pt-5 tt-page-enter ${
-        noPaddingBottom ? "pb-6" : "pb-28 md:pb-10"
+        noPaddingBottom ? "pb-6" : "pb-28 lg:pb-10"
       } ${widthClass}`}
     >
       {children}

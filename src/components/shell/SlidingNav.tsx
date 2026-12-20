@@ -170,7 +170,7 @@ export function DesktopSlidingNav({
   return (
     <nav
       aria-label="Navigasi utama desktop"
-      className="hidden md:flex items-center rounded-full bg-surface border border-border p-1"
+      className="hidden lg:flex items-center rounded-full bg-surface border border-border p-1 shrink-0"
     >
       <div ref={containerRef} className="relative flex items-center gap-1">
         {hasMeasuredPill && effectiveActiveHref ? (
@@ -259,11 +259,11 @@ export function MobileSlidingNav({
   return (
     <nav
       aria-label="Navigasi utama seluler"
-      className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border shadow-sheet pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-border shadow-sheet pb-[env(safe-area-inset-bottom)]"
     >
       <div
         ref={containerRef}
-        className="relative grid grid-cols-4 gap-1 px-2.5 py-1.5"
+        className="relative max-w-lg mx-auto grid grid-cols-4 gap-1 px-2.5 py-1.5"
       >
         {hasMeasuredPill && effectiveActiveHref ? (
           <span
